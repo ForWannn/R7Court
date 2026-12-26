@@ -5,1121 +5,409 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ANNUAL MEETING · R7 COURT</title>
-
-  <!-- Google Fonts: Poppins -->
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
-    rel="stylesheet" />
-
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Three.js r128 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
   <style>
-    :root {
-      --bg-glass: rgba(16, 11, 9, 0.72);
-      --bg-card: rgba(18, 12, 10, 0.88);
-      --border-amber: rgba(245, 158, 11, 0.34);
-      --border-subtle: rgba(255, 232, 204, 0.14);
-      --accent-amber: #f59e0b;
-      --accent-orange: #f97316;
-      --accent-peach: #fdba74;
-      --text-main: #fff7ed;
-      --text-muted: #d6c3b3;
-      --shadow-deep: 0 24px 60px rgba(0, 0, 0, 0.65);
-    }
-
     * {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     html,
     body {
+      margin: 0;
+      padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #140c09;
-      color: var(--text-main);
-      -webkit-font-smoothing: antialiased;
+      background: #140d0a;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #fff7ed;
+      user-select: none;
     }
 
-    #webgl-container {
+    #canvas-container {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       z-index: 1;
-      cursor: grab;
     }
 
-    #webgl-container:active {
-      cursor: grabbing;
+    .glass-panel {
+      background: rgba(24, 15, 11, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
     }
 
-    #webgl-container.pointer-hover {
-      cursor: pointer !important;
+    .glass-btn {
+      background: rgba(28, 17, 12, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 237, 213, 0.16);
+      transition: all 0.2s ease;
+      cursor: pointer;
     }
 
-    /* Warm cinematic vignette */
-    .vignette-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      background: radial-gradient(circle at 50% 48%, transparent 56%, rgba(14, 7, 5, 0.56) 100%);
+    .glass-btn:hover {
+      background: rgba(217, 119, 6, 0.28);
+      border-color: rgba(251, 191, 36, 0.6);
+      transform: translateY(-1px);
     }
 
-    /* Loading Overlay */
-    #loader {
-      position: fixed;
-      inset: 0;
-      z-index: 120;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(160deg, #1b111c 0%, #3a1a12 48%, #140c09 100%);
-      transition: opacity 0.7s ease, visibility 0.7s ease;
+    .glass-btn.active {
+      background: rgba(217, 119, 6, 0.85);
+      border-color: rgba(254, 215, 170, 0.9);
+      color: #1c0f08;
+      font-weight: 700;
     }
 
-    #loader.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
+    .pulse-dot {
+      box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.7);
+      animation: pulseAmber 2s infinite;
     }
 
-    .spinner {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: 3px solid rgba(251, 146, 60, 0.22);
-      border-top-color: var(--accent-amber);
-      animation: spin 0.9s linear infinite;
-      margin-bottom: 16px;
-    }
+    @keyframes pulseAmber {
+      0% {
+        box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.75);
+      }
 
-    @keyframes spin {
-      to {
-        transform: rotate(360deg);
+      70% {
+        box-shadow: 0 0 0 8px rgba(251, 191, 36, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(251, 191, 36, 0);
       }
     }
 
-    .loader-title {
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--accent-peach);
-    }
-
-    .loader-sub {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 6px;
-    }
-
-    /* Center Reticle & Hover Prompt */
-    #reticle {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 10;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    #reticle-dot {
+    /* Custom scrollbar untuk modal/panel */
+    ::-webkit-scrollbar {
       width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: rgba(255, 240, 220, 0.55);
-      box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.12);
-      transition: transform 0.2s ease, background 0.2s ease;
     }
 
-    #reticle-dot.active {
-      background: var(--accent-amber);
-      transform: scale(1.7);
-      box-shadow: 0 0 14px rgba(245, 158, 11, 0.95);
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 99px;
     }
 
-    #hover-prompt {
-      margin-top: 12px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(20, 12, 8, 0.88);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border-amber);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent-peach);
-      white-space: nowrap;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
-      opacity: 0;
-      transform: translateY(4px);
-      transition: opacity 0.2s ease, transform 0.2s ease;
+    ::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.5);
+      border-radius: 99px;
     }
 
-    #hover-prompt.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* Top Minimalist Header Bar */
-    .topbar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 16px 22px;
-      pointer-events: none;
-    }
-
-    .brand-badge {
-      pointer-events: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 9px 16px;
-      border-radius: 14px;
-      background: var(--bg-glass);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border-subtle);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-    }
-
-    .brand-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent-amber);
-      box-shadow: 0 0 10px rgba(245, 158, 11, 0.9);
-    }
-
-    .brand-text {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #fff;
-    }
-
-    .brand-sep {
-      color: rgba(255, 224, 185, 0.45);
-      margin: 0 4px;
-    }
-
-    .brand-zone {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--accent-peach);
-    }
-
-    .top-actions {
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .btn-glass {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 9px 14px;
-      border-radius: 12px;
-      background: var(--bg-glass);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-main);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
-    }
-
-    .btn-glass:hover {
-      border-color: var(--border-amber);
-      background: rgba(34, 20, 12, 0.9);
-      color: #fff;
-    }
-
-    .btn-glass.active {
-      border-color: var(--accent-amber);
-      background: rgba(245, 158, 11, 0.22);
-      color: var(--accent-peach);
-    }
-
-    /* Bottom-left Mini-Map Radar */
-    .radar-card {
-      position: fixed;
-      bottom: 18px;
-      left: 20px;
-      z-index: 20;
-      padding: 10px;
-      border-radius: 16px;
-      background: var(--bg-glass);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border-subtle);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .radar-header {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 3px 6px;
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-
-    .radar-header span.live {
-      color: var(--accent-amber);
-    }
-
-    #radar-canvas {
-      width: 126px;
-      height: 176px;
-      border-radius: 10px;
-      background: rgba(12, 8, 6, 0.92);
-      border: 1px solid rgba(255, 224, 185, 0.12);
-      cursor: pointer;
-    }
-
-    /* Bottom-center compact controls hint pill */
-    .bottom-hint {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 20;
-      padding: 9px 20px;
-      border-radius: 999px;
-      background: var(--bg-glass);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border-subtle);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-muted);
-      white-space: nowrap;
-      pointer-events: none;
-    }
-
-    .bottom-hint strong {
-      color: var(--accent-peach);
-      font-weight: 600;
-    }
-
-    /* Right Dark Glassmorphism Info Drawer */
-    #info-drawer {
-      position: fixed;
-      top: 18px;
-      right: 18px;
-      bottom: 18px;
-      width: min(410px, calc(100% - 36px));
-      z-index: 40;
-      border-radius: 22px;
-      background: var(--bg-card);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--border-amber);
-      box-shadow: var(--shadow-deep);
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow-y: auto;
-      transform: translateX(calc(100% + 36px));
-      opacity: 0;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
-    }
-
-    #info-drawer.open {
-      transform: translateX(0);
-      opacity: 1;
-    }
-
-    .drawer-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .cp-badge {
-      padding: 4px 12px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid rgba(245, 158, 11, 0.42);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      color: var(--accent-peach);
-      text-transform: uppercase;
-    }
-
-    .drawer-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn-edit {
-      padding: 6px 12px;
-      border-radius: 10px;
-      background: rgba(249, 115, 22, 0.16);
-      border: 1px solid rgba(249, 115, 22, 0.38);
-      color: #fed7aa;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-edit:hover {
-      background: rgba(249, 115, 22, 0.3);
-    }
-
-    .btn-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      font-size: 17px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    .btn-icon:hover {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.14);
-    }
-
-    .drawer-location {
-      margin-top: 16px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--accent-amber);
-    }
-
-    .drawer-title {
-      margin-top: 6px;
-      font-size: 20px;
-      font-weight: 800;
-      line-height: 1.28;
-      color: #fff;
-    }
-
-    .drawer-sub {
-      margin-top: 8px;
-      font-size: 13px;
-      line-height: 1.55;
-      color: var(--text-muted);
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin: 18px 0;
-    }
-
-    .metric-box {
-      padding: 10px;
-      border-radius: 12px;
-      background: rgba(255, 237, 213, 0.05);
-      border: 1px solid rgba(255, 215, 170, 0.12);
-    }
-
-    .metric-val {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--accent-amber);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .metric-lbl {
-      font-size: 10px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .section-divider {
-      height: 1px;
-      background: linear-gradient(90deg, rgba(245, 158, 11, 0.45), rgba(255, 255, 255, 0.05));
-      margin-bottom: 14px;
-    }
-
-    .points-heading {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-    }
-
-    .points-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      font-size: 13px;
-      line-height: 1.52;
-      color: #ffedd5;
-    }
-
-    .points-list li {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .points-list li::before {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent-orange);
-      margin-top: 7px;
-      flex-shrink: 0;
-      box-shadow: 0 0 8px rgba(249, 115, 22, 0.9);
-    }
-
-    /* Inline Edit Form */
-    #edit-form {
-      display: none;
-      margin-top: 14px;
-      flex-direction: column;
-      gap: 11px;
-    }
-
-    #edit-form.visible {
-      display: flex;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--accent-peach);
-      margin-bottom: 4px;
-    }
-
-    .form-group input,
-    .form-group textarea {
-      width: 100%;
-      padding: 8px 11px;
-      border-radius: 10px;
-      background: rgba(10, 6, 4, 0.85);
-      border: 1px solid rgba(255, 215, 170, 0.18);
-      color: #fff;
-      font-size: 12px;
-      outline: none;
-    }
-
-    .form-group input:focus,
-    .form-group textarea:focus {
-      border-color: var(--accent-amber);
-    }
-
-    .edit-metrics-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-
-    .edit-btn-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 4px;
-    }
-
-    .btn-save {
-      padding: 8px 16px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #f59e0b, #ea580c);
-      border: none;
-      color: #160c07;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-reset {
-      background: none;
-      border: none;
-      color: #fda4af;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: underline;
-    }
-
-    .drawer-footer {
-      margin-top: 20px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-subtle);
-      display: flex;
-      gap: 10px;
-    }
-
-    .btn-nav {
-      flex: 1;
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1px solid var(--border-subtle);
-      background: rgba(255, 255, 255, 0.06);
-      color: #fff;
-    }
-
-    .btn-nav:hover {
-      background: rgba(255, 255, 255, 0.14);
-    }
-
-    .btn-nav.primary {
-      background: linear-gradient(135deg, #f59e0b, #f97316);
-      border: none;
-      color: #180c06;
-      font-weight: 700;
-    }
-
-    /* 2D Blueprint Modal */
-    #map-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(10, 6, 5, 0.78);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.25s ease, visibility 0.25s ease;
-    }
-
-    #map-modal.open {
-      opacity: 1;
-      visibility: visible;
-    }
-
-    .map-modal-card {
-      width: min(680px, 100%);
-      border-radius: 22px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-amber);
-      box-shadow: var(--shadow-deep);
-      padding: 22px;
-    }
-
-    .map-modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
-    .map-modal-title {
-      font-size: 16px;
-      font-weight: 700;
-      color: #fff;
-    }
-
-    .map-grid-list {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-top: 14px;
-    }
-
-    .map-cp-item {
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(255, 237, 213, 0.05);
-      border: 1px solid rgba(255, 215, 170, 0.14);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      transition: all 0.2s ease;
-    }
-
-    .map-cp-item:hover {
-      border-color: var(--accent-amber);
-      background: rgba(245, 158, 11, 0.16);
-    }
-
-    .map-cp-num {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: rgba(245, 158, 11, 0.2);
-      border: 1px solid var(--border-amber);
-      color: var(--accent-peach);
-      font-size: 11px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .map-cp-info strong {
-      display: block;
-      font-size: 12px;
-      color: #fff;
-    }
-
-    .map-cp-info span {
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-
-    /* Toast Notification */
-    #toast {
-      position: fixed;
-      top: 72px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-10px);
-      z-index: 100;
-      padding: 8px 18px;
-      border-radius: 999px;
-      background: rgba(22, 13, 9, 0.94);
-      border: 1px solid var(--accent-amber);
-      color: var(--accent-peach);
-      font-size: 12px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
+    /* Toast notifikasi */
+    #toast-msg {
       transition: opacity 0.25s ease, transform 0.25s ease;
-    }
-
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    @media (max-width: 720px) {
-      .topbar {
-        padding: 12px 14px;
-      }
-
-      .brand-zone,
-      .brand-sep {
-        display: none;
-      }
-
-      .btn-label-desktop {
-        display: none;
-      }
-
-      .radar-card {
-        display: none;
-      }
-
-      .bottom-hint {
-        font-size: 11px;
-        padding: 8px 14px;
-        max-width: 94%;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .map-grid-list {
-        grid-template-columns: 1fr;
-      }
     }
   </style>
 </head>
 
 <body>
+  <!-- Area Canvas WebGL -->
+  <div id="canvas-container"></div>
 
-  <!-- WebGL Canvas -->
-  <div id="webgl-container"></div>
-  <div class="vignette-overlay"></div>
-
-  <!-- Loading Screen -->
-  <div id="loader">
-    <div class="spinner"></div>
-    <div class="loader-title">R7 Court · Golden Hour</div>
-    <div class="loader-sub">Merender langit senja GLSL, fasad pilar V, plaza reflektif & lapangan BWF...</div>
+  <!-- Loading Overlay -->
+  <div id="loading-screen"
+    class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#140d0a] transition-opacity duration-500">
+    <div
+      class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-orange-600/30 mb-4 animate-pulse">
+      <span class="text-xl font-extrabold text-[#1a0f0a]">R7</span>
+    </div>
+    <h1 class="text-lg font-bold tracking-widest uppercase text-amber-100">R7 COURT</h1>
+    <p class="text-xs text-amber-200/70 mt-1">Menyiapkan Sunset Plaza &amp; Arena 3D...</p>
   </div>
 
-  <!-- Center Crosshair & Hover Prompt -->
-  <div id="reticle">
-    <div id="reticle-dot"></div>
-    <div id="hover-prompt">Klik Checkpoint</div>
-  </div>
-
-  <!-- Top Minimalist HUD -->
-  <header class="topbar">
-    <div class="brand-badge">
-      <span class="brand-dot"></span>
-      <span class="brand-text">ANNUAL MEETING &middot; R7 COURT</span>
-      <span class="brand-sep">|</span>
-      <span class="brand-zone" id="zone-indicator">Plaza Depan</span>
+  <!-- Top Bar Navigasi -->
+  <header id="ui-topbar"
+    class="fixed top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="glass-panel rounded-full px-4 py-2 flex items-center gap-2.5 pointer-events-auto">
+      <span class="w-2.5 h-2.5 rounded-full bg-amber-400 pulse-dot"></span>
+      <span class="text-xs sm:text-sm font-bold tracking-wide text-amber-50">ANNUAL MEETING · R7 COURT</span>
+      <span class="text-amber-300/40">|</span>
+      <span id="zone-label" class="text-xs font-medium text-amber-200">Plaza Depan</span>
     </div>
 
-    <div class="top-actions">
-      <button type="button" class="btn-glass active" id="btn-toggle-gyro"
-        title="Aktifkan/Matikan Kontrol Mouse Gyroscope">
-        <span class="btn-label-desktop" id="gyro-label">Gyro Look: ON</span>
+    <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+      <button id="btn-gyro" class="glass-btn active rounded-full px-3.5 py-2 text-xs font-semibold">
+        Gyro Look: ON
       </button>
-
-      <button type="button" class="btn-glass" id="btn-pointer-lock" title="Mode 360° Pointer Lock (ESC untuk keluar)">
-        <span class="btn-label-desktop">360° Lock</span>
+      <button id="btn-lock" class="glass-btn rounded-full px-3.5 py-2 text-xs font-semibold text-amber-100">
+        360° Lock
       </button>
-
-      <button type="button" class="btn-glass" id="btn-open-map" title="Lihat Denah 2D & Daftar Checkpoint">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
-          <line x1="8" y1="2" x2="8" y2="18" />
-          <line x1="16" y1="6" x2="16" y2="22" />
-        </svg>
-        <span class="btn-label-desktop">Denah 2D</span>
+      <button id="btn-map" class="glass-btn rounded-full px-3.5 py-2 text-xs font-semibold text-amber-100">
+        Denah 2D
       </button>
-
-      <button type="button" class="btn-glass" id="btn-quick-edit" title="Edit Materi Checkpoint Aktif">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
-        </svg>
-        <span class="btn-label-desktop">Edit Materi</span>
+      <button id="btn-edit" class="glass-btn rounded-full px-3.5 py-2 text-xs font-semibold text-amber-100">
+        Edit Materi
       </button>
-
-      <button type="button" class="btn-glass" id="btn-reset-pos" title="Kembali ke Posisi Awal Plaza">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-          <path d="M3 3v5h5" />
-        </svg>
-        <span class="btn-label-desktop">Reset Posisi</span>
+      <button id="btn-reset" class="glass-btn rounded-full px-3.5 py-2 text-xs font-semibold text-amber-100">
+        Reset Posisi
       </button>
     </div>
   </header>
 
-  <!-- Bottom-left Live Mini-Map Radar -->
-  <aside class="radar-card" id="radar-card">
-    <div class="radar-header">
-      <span>RADAR HALL</span>
-      <span class="live">LIVE</span>
+  <!-- Live Radar Mini-Map (Kiri Bawah) -->
+  <aside id="ui-radar" class="fixed bottom-4 left-4 z-20 glass-panel rounded-2xl p-3 w-36 sm:w-40 pointer-events-auto">
+    <div class="flex items-center justify-between mb-1.5 px-1">
+      <span class="text-[10px] font-bold tracking-wider uppercase text-amber-200/90">Radar Hall</span>
+      <span class="text-[9px] font-semibold text-amber-400">LIVE</span>
     </div>
-    <canvas id="radar-canvas" width="126" height="176"></canvas>
+    <canvas id="radar-canvas" class="w-full h-36 rounded-xl bg-black/40 border border-amber-400/20 cursor-pointer"
+      title="Klik titik pada radar untuk menuju checkpoint"></canvas>
   </aside>
 
-  <!-- Bottom-center Controls Hint -->
-  <div class="bottom-hint">
-    <strong>Gerakkan mouse</strong> untuk menoleh &middot; <strong>W/A/S/D</strong> berjalan &middot;
-    <strong>Q/E</strong> putar &middot; <strong>Klik Checkpoint</strong>
-  </div>
-
-  <!-- Right Glassmorphism Info Drawer -->
-  <aside id="info-drawer" aria-hidden="true">
-    <div>
-      <div class="drawer-top">
-        <span class="cp-badge" id="drawer-badge">CP 01 / OPENING</span>
-        <div class="drawer-actions">
-          <button type="button" class="btn-edit" id="btn-edit-toggle">Edit Materi</button>
-          <button type="button" class="btn-icon" id="btn-close-drawer" title="Tutup (ESC)">&times;</button>
-        </div>
+  <!-- Kartu Keterangan Checkpoint (Kanan) -->
+  <aside id="cp-card"
+    class="fixed top-20 right-4 z-30 glass-panel rounded-2xl p-5 w-[calc(100vw-2rem)] sm:w-80 md:w-96 max-h-[75vh] overflow-y-auto hidden pointer-events-auto">
+    <div class="flex items-start justify-between gap-2 mb-3">
+      <div>
+        <span id="cp-badge"
+          class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40 mb-1.5">CP
+          01 · OPENING</span>
+        <h2 id="cp-title" class="text-lg font-extrabold text-white leading-snug">Judul Checkpoint</h2>
       </div>
-
-      <!-- Read View -->
-      <div id="read-view">
-        <div class="drawer-location" id="drawer-location">Plaza Depan</div>
-        <h2 class="drawer-title" id="drawer-title">Judul Checkpoint</h2>
-        <p class="drawer-sub" id="drawer-sub">Deskripsi.</p>
-        <div class="metrics-grid" id="drawer-metrics"></div>
-        <div class="section-divider"></div>
-        <div class="points-heading">Poin Utama Presentasi</div>
-        <ul class="points-list" id="drawer-points"></ul>
-      </div>
-
-      <!-- Inline Edit View -->
-      <form id="edit-form">
-        <div class="form-group">
-          <label for="inp-badge">Badge Checkpoint</label>
-          <input id="inp-badge" type="text" required />
-        </div>
-        <div class="form-group">
-          <label for="inp-title">Judul Materi</label>
-          <input id="inp-title" type="text" required />
-        </div>
-        <div class="form-group">
-          <label for="inp-sub">Ringkasan</label>
-          <textarea id="inp-sub" rows="2"></textarea>
-        </div>
-        <div class="form-group">
-          <label>3 Metrik Sorotan (Nilai / Label)</label>
-          <div class="edit-metrics-row">
-            <input id="inp-m0v" type="text" placeholder="Nilai 1" />
-            <input id="inp-m1v" type="text" placeholder="Nilai 2" />
-            <input id="inp-m2v" type="text" placeholder="Nilai 3" />
-            <input id="inp-m0l" type="text" placeholder="Label 1" />
-            <input id="inp-m1l" type="text" placeholder="Label 2" />
-            <input id="inp-m2l" type="text" placeholder="Label 3" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="inp-points">Poin Utama (1 baris = 1 poin)</label>
-          <textarea id="inp-points" rows="4"></textarea>
-        </div>
-        <div class="edit-btn-row">
-          <button type="button" class="btn-reset" id="btn-reset-cp">Reset Default</button>
-          <button type="submit" class="btn-save">Simpan Perubahan</button>
-        </div>
-      </form>
+      <button id="btn-close-card"
+        class="glass-btn rounded-lg w-8 h-8 flex items-center justify-center text-amber-200 hover:text-white shrink-0"
+        aria-label="Tutup">
+        ✕
+      </button>
     </div>
-
-    <div class="drawer-footer">
-      <button type="button" class="btn-nav" id="btn-prev-cp">&larr; Sebelumnya</button>
-      <button type="button" class="btn-nav primary" id="btn-next-cp">Berikutnya &rarr;</button>
+    <p id="cp-desc" class="text-xs sm:text-sm text-amber-50/85 leading-relaxed mb-4"></p>
+    <div id="cp-metrics" class="grid grid-cols-3 gap-2 mb-4"></div>
+    <div class="flex items-center justify-between gap-2 pt-3 border-t border-amber-400/20">
+      <button id="btn-prev-cp" class="glass-btn rounded-xl px-3 py-2 text-xs font-semibold text-amber-100">←
+        Sebelumnya</button>
+      <button id="btn-next-cp" class="glass-btn active rounded-xl px-3 py-2 text-xs font-semibold">Berikutnya →</button>
     </div>
   </aside>
 
-  <!-- 2D Blueprint Modal -->
-  <div id="map-modal">
-    <div class="map-modal-card">
-      <div class="map-modal-head">
-        <div class="map-modal-title">Denah 2D &amp; Rute 6 Checkpoint</div>
-        <button type="button" class="btn-icon" id="btn-close-map">&times;</button>
+  <!-- Petunjuk Kontrol (Tengah Bawah) -->
+  <div id="ui-hint"
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 hidden md:flex items-center gap-2 glass-panel rounded-full px-4 py-2 text-[11px] text-amber-100/90 pointer-events-none whitespace-nowrap">
+    <span><strong class="text-amber-300">Gerakkan mouse</strong> untuk menoleh</span>
+    <span class="text-amber-400/40">·</span>
+    <span><strong class="text-amber-300">W/A/S/D</strong> berjalan</span>
+    <span class="text-amber-400/40">·</span>
+    <span><strong class="text-amber-300">Q/E</strong> putar</span>
+    <span class="text-amber-400/40">·</span>
+    <span><strong class="text-amber-300">Klik Checkpoint</strong> / angka <strong
+        class="text-amber-300">1–6</strong></span>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast-msg"
+    class="fixed top-20 left-1/2 -translate-x-1/2 z-50 glass-panel rounded-full px-4 py-2 text-xs font-semibold text-amber-200 opacity-0 -translate-y-2 pointer-events-none">
+  </div>
+
+  <!-- Modal Denah 2D Blueprint -->
+  <div id="modal-map" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-3xl p-5 sm:p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-amber-100">Denah 2D Gedung R7 Court</h3>
+          <p class="text-xs text-amber-200/70">Klik salah satu checkpoint untuk berjalan otomatis menuju titik tersebut.
+          </p>
+        </div>
+        <button id="btn-close-map"
+          class="glass-btn rounded-xl w-9 h-9 flex items-center justify-center text-amber-100">✕</button>
       </div>
-      <div style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">
-        Pilih salah satu checkpoint di bawah ini untuk langsung berjalan otomatis menggunakan kamera POV menuju titik
-        tersebut.
+      <div id="blueprint-grid"
+        class="relative w-full aspect-[4/3] rounded-2xl bg-[#110c09] border border-amber-400/30 overflow-hidden p-4">
+        <!-- SVG Blueprint -->
+        <svg viewBox="0 0 400 320" class="w-full h-full">
+          <!-- Area Gedung -->
+          <rect x="65" y="20" width="270" height="190" rx="8" fill="#1e1510" stroke="#f59e0b" stroke-width="2" />
+          <!-- Lapangan Badminton -->
+          <rect x="160" y="60" width="80" height="115" fill="#0f5132" stroke="#d1fae5" stroke-width="1.5" />
+          <line x1="160" y1="117.5" x2="240" y2="117.5" stroke="#fef3c7" stroke-width="1.5" stroke-dasharray="3,2" />
+          <line x1="200" y1="60" x2="200" y2="175" stroke="#d1fae5" stroke-width="0.8" opacity="0.7" />
+          <text x="200" y="102" text-anchor="middle" fill="#a7f3d0" font-size="7" font-weight="600">BWF COURT</text>
+          <!-- Podium Utara -->
+          <rect x="145" y="26" width="110" height="18" rx="3" fill="#451a03" stroke="#fbbf24" stroke-width="1" />
+          <text x="200" y="38" text-anchor="middle" fill="#fde68a" font-size="6.5" font-weight="700">STAGE /
+            RESOLUSI</text>
+          <!-- Plaza Depan -->
+          <rect x="40" y="218" width="320" height="86" rx="8" fill="#1a120e" stroke="#fb923c" stroke-width="1.2"
+            stroke-dasharray="4,3" />
+          <text x="200" y="294" text-anchor="middle" fill="#fdba74" font-size="7.5" font-weight="600">SUNSET PLAZA DEPAN
+            &amp; GERBANG</text>
+          <!-- Garis Rute -->
+          <polyline points="200,256 120,145 280,145 268,117 120,76 200,48" fill="none" stroke="#f59e0b"
+            stroke-width="1.2" stroke-dasharray="4,4" opacity="0.65" />
+        </svg>
+        <!-- Tombol CP Overlay -->
+        <div id="map-buttons" class="absolute inset-0"></div>
       </div>
-      <div class="map-grid-list" id="map-cp-list"></div>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast">Tersimpan!</div>
+  <!-- Modal Edit Materi -->
+  <div id="modal-edit" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-3xl p-5 sm:p-6 w-full max-w-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-amber-100">Edit Materi Presentasi</h3>
+          <p class="text-xs text-amber-200/70">Perubahan langsung memperbarui kartu checkpoint &amp; videotron.</p>
+        </div>
+        <button id="btn-close-edit"
+          class="glass-btn rounded-xl w-9 h-9 flex items-center justify-center text-amber-100">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-amber-200 mb-1">Pilih Checkpoint</label>
+          <select id="edit-select"
+            class="w-full rounded-xl bg-black/50 border border-amber-400/30 px-3 py-2 text-xs text-amber-50 focus:outline-none focus:border-amber-400"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-amber-200 mb-1">Tag / Subjudul</label>
+          <input id="edit-tag" type="text"
+            class="w-full rounded-xl bg-black/50 border border-amber-400/30 px-3 py-2 text-xs text-amber-50 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-amber-200 mb-1">Judul Utama</label>
+          <input id="edit-title" type="text"
+            class="w-full rounded-xl bg-black/50 border border-amber-400/30 px-3 py-2 text-xs text-amber-50 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-amber-200 mb-1">Deskripsi Materi</label>
+          <textarea id="edit-desc" rows="4"
+            class="w-full rounded-xl bg-black/50 border border-amber-400/30 px-3 py-2 text-xs text-amber-50 focus:outline-none focus:border-amber-400"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-edit"
+            class="glass-btn rounded-xl px-4 py-2 text-xs font-semibold text-amber-100">Batal</button>
+          <button id="btn-save-edit" class="glass-btn active rounded-xl px-4 py-2 text-xs font-semibold">Simpan
+            Perubahan</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     /**
      * =========================================================================
-     * 1. DATA 6 CHECKPOINT ANNUAL MEETING (INDONESIA + INLINE EDITABLE)
+     * 1. KONFIGURASI LOGO & DATA CHECKPOINT ANNUAL MEETING
      * =========================================================================
+     * Letakkan file logo perusahaan Anda dengan nama "logo.png" di folder
+     * yang sama dengan index.html, atau ubah path di bawah ini.
      */
-    const DEFAULT_CHECKPOINTS = [
+    const CUSTOM_LOGO_URL = 'logo.png';
+    const FLAG_URL = 'flag.jpeg'; // gambar bendera
+    const KV_URL = 'kv.jpeg'; // gambar backdrop, ganti nama/path di sini
+
+    const CHECKPOINTS = [
       {
-        id: 0,
+        id: 1,
         code: '01',
-        shortLabel: 'Plaza Depan',
-        zoneText: 'CP 01 · Plaza Depan',
-        badge: 'CP 01 / OPENING',
-        location: 'Eksterior Selatan — Plaza & Gerbang Utama',
-        title: 'OPENING & KILAS BALIK 1 TAHUN',
-        subtitle: 'Selamat datang di Annual Meeting R7 Court: refleksi perjalanan 2026 dan strategi menuju puncak 2027.',
+        tag: 'CP 01 · OPENING',
+        title: 'Opening & Kilas Balik 1 Tahun',
+        desc: 'Selamat datang di Annual Meeting R7 Court! Perjalanan tahun ini penuh tantangan dan pencapaian penting. Mari melangkah masuk melewati gerbang utama untuk meninjau progres, evaluasi, serta resolusi kita untuk tahun mendatang.',
         metrics: [
           { value: '12 Bulan', label: 'Evaluasi' },
           { value: '6 Titik', label: 'Checkpoint' },
           { value: '2027', label: 'Visi Baru' }
         ],
-        points: [
-          'Tema tahunan: "Golden Momentum — Consistency, Agility & Winning the Rally".',
-          'Silakan berjalan lurus menaiki tangga batu melewati pintu kaca menuju area utama R7 Court.',
-          'Klik setiap lingkaran cahaya checkpoint atau tekan tombol angka 1–6 untuk melihat materi.'
-        ],
-        standPos: { x: 0, z: 33.5 },
-        lookAt: { x: 0, y: 5.2, z: 16.0 },
-        beaconPos: { x: 0, z: 25.5 },
-        color: '#f59e0b'
-      },
-      {
-        id: 1,
-        code: '02',
-        shortLabel: 'Progres Q1–Q2',
-        zoneText: 'CP 02 · Dinding Kiri Hall',
-        badge: 'CP 02 / PROGRES Q1–Q2',
-        location: 'Interior Barat — Dinding Kiri (Sisi Servis)',
-        title: 'PROGRES & PENCAPAIAN Q1–Q2',
-        subtitle: 'Fondasi sistem kerja yang kuat, penataan SOP terukur, dan eksekusi cepat proyek pembuka tahun.',
-        metrics: [
-          { value: '106%', label: 'Capaian KPI' },
-          { value: '8 Proyek', label: 'Selesai' },
-          { value: '+28%', label: 'Kecepatan' }
-        ],
-        points: [
-          'Standardisasi alur kerja dan monitoring progres mingguan berjalan konsisten sejak kuartal pertama.',
-          'Delapan inisiatif strategis semester pertama tuntas tepat waktu dengan kualitas terbaik.',
-          'Koordinasi lintas tim semakin solid dalam menangani kebutuhan operasional mendadak.'
-        ],
-        standPos: { x: -8.6, z: 5.5 },
-        lookAt: { x: -13.8, y: 2.3, z: 5.5 },
-        beaconPos: { x: -9.8, z: 5.5 },
-        color: '#f59e0b'
+        pos: { x: 0, z: 24.5 },
+        lookAt: { x: 0, y: 2.2, z: 12 },
+        mapPos: { x: 50, y: 80 }
       },
       {
         id: 2,
-        code: '03',
-        shortLabel: 'Progres Q3–Q4',
-        zoneText: 'CP 03 · Dinding Kanan Hall',
-        badge: 'CP 03 / PROGRES Q3–Q4',
-        location: 'Interior Timur — Dinding Kanan (Sisi Servis)',
-        title: 'PROGRES & PENCAPAIAN Q3–Q4',
-        subtitle: 'Akselerasi operasional paruh kedua tahun dengan peningkatan efisiensi dan skala delivery.',
+        code: '02',
+        tag: 'CP 02 · PROGRES Q1–Q2',
+        title: 'Fondasi & Eksekusi Awal Tahun',
+        desc: 'Pada paruh pertama tahun lalu, kita fokus memperkuat fondasi operasional, menstandarkan alur kerja tim, serta meluncurkan inisiatif digitalisasi internal untuk mempercepat layanan.',
         metrics: [
-          { value: '+34%', label: 'Efisiensi' },
-          { value: '12 Proyek', label: 'Selesai' },
-          { value: '97%', label: 'Kepuasan' }
+          { value: '+28%', label: 'Efisiensi' },
+          { value: '4 Proyek', label: 'Rilis Tepat' },
+          { value: '96%', label: 'SLA Tim' }
         ],
-        points: [
-          'Berhasil mengeksekusi dua belas proyek berskala besar pada paruh kedua tahun.',
-          'Otomasi pelaporan dan penyederhanaan persetujuan menekan waktu tunggu hingga 34%.',
-          'Menjaga kualitas layanan tetap prima meski volume pekerjaan meningkat tajam di akhir tahun.'
-        ],
-        standPos: { x: 8.6, z: 5.5 },
-        lookAt: { x: 13.8, y: 2.3, z: 5.5 },
-        beaconPos: { x: 9.8, z: 5.5 },
-        color: '#fb923c'
+        pos: { x: -8.5, z: 4.5 },
+        lookAt: { x: -13.5, y: 2.2, z: 4.5 },
+        mapPos: { x: 30, y: 45 }
       },
       {
         id: 3,
-        code: '04',
-        shortLabel: 'Evaluasi Net',
-        zoneText: 'CP 04 · Samping Net',
-        badge: 'CP 04 / EVALUASI',
-        location: 'Tengah Arena — Samping Tiang Net Barat',
-        title: 'EVALUASI & TANTANGAN UTAMA',
-        subtitle: 'Titik balik di bibir net: memahami hambatan setahun terakhir sebagai pijakan perbaikan nyata.',
+        code: '03',
+        tag: 'CP 03 · PROGRES Q3–Q4',
+        title: 'Pencapaian Puncak Paruh Kedua',
+        desc: 'Momentum positif berlanjut di kuartal ketiga dan keempat. Kolaborasi lintas divisi menghasilkan pertumbuhan pengguna aktif, peningkatan kepuasan klien, serta efisiensi biaya operasional.',
         metrics: [
-          { value: '3 Fokus', label: 'Perbaikan' },
-          { value: 'Peak Load', label: 'Kendala Q3' },
-          { value: '-25%', label: 'Target Revisi' }
+          { value: '+42%', label: 'Growth' },
+          { value: '4.9/5', label: 'Kepuasan' },
+          { value: '120%', label: 'Target KPI' }
         ],
-        points: [
-          'Lonjakan beban kerja bersamaan pada kuartal ketiga sempat memperlambat antrean penyelesaian.',
-          'Beberapa proses rekapitulasi masih bergantung pada input manual sehingga rawan keterlambatan.',
-          'Perbaikan utama: perkuat validasi brief di awal dan siapkan buffer kapasitas yang fleksibel.'
-        ],
-        standPos: { x: -5.4, z: 0 },
-        lookAt: { x: 0, y: 1.5, z: 0 },
-        beaconPos: { x: -4.4, z: 0 },
-        color: '#f97316'
+        pos: { x: 8.5, z: 4.5 },
+        lookAt: { x: 13.5, y: 2.2, z: 4.5 },
+        mapPos: { x: 70, y: 45 }
       },
       {
         id: 4,
-        code: '05',
-        shortLabel: 'Planning 2027',
-        zoneText: 'CP 05 · Sudut Depan Kiri',
-        badge: 'CP 05 / PLANNING 2027',
-        location: 'Interior Barat Laut — Area Serang Utara',
-        title: 'PLANNING & ROADMAP 1 TAHUN KE DEPAN',
-        subtitle: 'Peta jalan kuartalan yang fokus pada otomatisasi, peningkatan kapasitas, dan inovasi layanan.',
+        code: '04',
+        tag: 'CP 04 · EVALUASI',
+        title: 'Tantangan & Lessons Learned',
+        desc: 'Seperti reli ketat di depan net, kita menghadapi beberapa kendala komunikasi lintas tim dan beban puncak di akhir kuartal. Evaluasi ini menjadi bekal berharga untuk penyempurnaan sistem kerja.',
         metrics: [
-          { value: '4 Kuartal', label: 'Roadmap' },
-          { value: '3 Program', label: 'Inisiatif Baru' },
-          { value: '1.8x', label: 'Target Skala' }
+          { value: '3 Area', label: 'Perbaikan' },
+          { value: '-18%', label: 'Bottleneck' },
+          { value: '100%', label: 'Transparan' }
         ],
-        points: [
-          'Q1–Q2: Integrasi sistem kerja digital penuh untuk memangkas beban administratif berulang.',
-          'Q3: Pengembangan kapabilitas tim dan perluasan kolaborasi strategis dengan mitra utama.',
-          'Q4: Optimalisasi performa menyeluruh dan audit capaian target tahunan.'
-        ],
-        standPos: { x: -8.6, z: -8.5 },
-        lookAt: { x: -13.8, y: 2.3, z: -8.5 },
-        beaconPos: { x: -9.8, z: -8.5 },
-        color: '#fdba74'
+        pos: { x: 7.5, z: -2.0 },
+        lookAt: { x: 0, y: 1.5, z: 0 },
+        mapPos: { x: 67, y: 36 }
       },
       {
         id: 5,
-        code: '06',
-        shortLabel: 'Resolusi',
-        zoneText: 'CP 06 · Podium Utara',
-        badge: 'CP 06 / RESOLUSI',
-        location: 'Podium Utama Utara — Dinding Monumen Resolusi',
-        title: 'RESOLUSI & KOMITMEN TAHUN DEPAN',
-        subtitle: 'Menutup reli dengan smash penentu: standar performa baru dan dedikasi penuh di tahun mendatang.',
+        code: '05',
+        tag: 'CP 05 · PLANNING',
+        title: 'Roadmap & Strategi Tahun Depan',
+        desc: 'Tahun depan kita melangkah ke zona menyerang: memperluas otomatisasi proses, meningkatkan kapasitas tim melalui pelatihan intensif, serta membuka peluang inovasi layanan baru.',
         metrics: [
-          { value: '3 Pilar', label: 'Komitmen' },
-          { value: '100%', label: 'Disiplin' },
-          { value: 'Level Up', label: 'Standar Baru' }
+          { value: 'Q1–Q4', label: 'Roadmap' },
+          { value: '5 Inisiatif', label: 'Prioritas' },
+          { value: '2x', label: 'Kapasitas' }
         ],
-        points: [
-          'Proaktif & Cepat: Mengantisipasi kebutuhan lebih awal sebelum menjadi hambatan.',
-          'Konsistensi Kualitas: Menjadikan ketelitian dan keandalan sebagai ciri khas setiap hasil kerja.',
-          'Kolaborasi Hangat: Melangkah bersama menuju target puncak 2027 dengan semangat juara.'
+        pos: { x: -8.5, z: -9.5 },
+        lookAt: { x: -13.5, y: 2.2, z: -9.5 },
+        mapPos: { x: 30, y: 24 }
+      },
+      {
+        id: 6,
+        code: '06',
+        tag: 'CP 06 · RESOLUSI',
+        title: 'Resolusi & Komitmen 2027',
+        desc: 'Resolusi utama kita adalah menjaga konsistensi kualitas, tumbuh lebih cepat dengan kolaborasi solid, dan menjadikan setiap tantangan sebagai peluang meraih kemenangan bersama di R7 Court.',
+        metrics: [
+          { value: 'Top 1', label: 'Kualitas' },
+          { value: '+50%', label: 'Target Baru' },
+          { value: 'Solid', label: 'Tim 2027' }
         ],
-        standPos: { x: 0, z: -10.5 },
-        lookAt: { x: 0, y: 2.6, z: -16.8 },
-        beaconPos: { x: 0, z: -12.6 },
-        color: '#fbbf24'
+        pos: { x: 0, z: -13.5 },
+        lookAt: { x: 0, y: 2.8, z: -20 },
+        mapPos: { x: 50, y: 15 }
       }
     ];
 
-    const STORAGE_KEY = 'badminton_hall_ref_sunset_v1';
-    function loadCheckpoints() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length === DEFAULT_CHECKPOINTS.length) return parsed;
-        }
-      } catch (e) { }
-      return JSON.parse(JSON.stringify(DEFAULT_CHECKPOINTS));
-    }
-
-    let checkpoints = loadCheckpoints();
-    let activeCpIndex = 0;
-    let isEditing = false;
-
     /**
      * =========================================================================
-     * 2. THREE.JS SCENE, RENDERER & KAMERA POV (START DI PLAZA DEPAN)
+     * 2. INISIALISASI SCENE, KAMERA, RENDERER & PENCAHAYAAN SENJA
      * =========================================================================
      */
-    const container = document.getElementById('webgl-container');
+    const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x7c3f28, 0.0085);
+    scene.fog = new THREE.FogExp2(0xc3d3e0, 0.0055);
 
-    const EYE_HEIGHT = 1.72;
-    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 280);
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 320);
+    const START_POS = new THREE.Vector3(0, 1.85, 34.5);
+    camera.position.copy(START_POS);
     camera.rotation.order = 'YXZ';
-
-    // Spawn point matching the dramatic framing of the reference photo
-    const START_POS = { x: 0, z: 36.8 };
-    const playerPos = new THREE.Vector3(START_POS.x, EYE_HEIGHT, START_POS.z);
-    let playerYaw = 0;
-    let playerPitch = 0.085; // Looking slightly up at the curved roof & logo
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -1127,24 +415,50 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
+
+    // Pencahayaan Golden Hour Hangat (Tanpa PMREMGenerator agar tidak korup/hitam)
+    const hemiLight = new THREE.HemisphereLight(0xcfe3ff, 0x6f6a62, 0.85);
+    scene.add(hemiLight);
+
+    const ambientFill = new THREE.AmbientLight(0xbfc6d0, 0.32);
+    scene.add(ambientFill);
+
+    const sunLight = new THREE.DirectionalLight(0xfff4e6, 1.7);
+    sunLight.position.set(-24, 38, 30);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 5;
+    sunLight.shadow.camera.far = 120;
+    sunLight.shadow.camera.left = -40;
+    sunLight.shadow.camera.right = 40;
+    sunLight.shadow.camera.top = 35;
+    sunLight.shadow.camera.bottom = -25;
+    sunLight.shadow.bias = -0.0003;
+    sunLight.shadow.normalBias = 0.03;
+    scene.add(sunLight);
+
+    const frontFill = new THREE.DirectionalLight(0xdbe8ff, 0.45);
+    frontFill.position.set(18, 14, 38);
+    scene.add(frontFill);
+
+    const plazaGlow = new THREE.PointLight(0xfff6ea, 0.35, 42, 1.5);
+    plazaGlow.position.set(0, 6.5, 16);
+    scene.add(plazaGlow);
 
     /**
      * =========================================================================
-     * 3. CUSTOM GLSL SHADER SKY DOME (GOLDEN-HOUR SUNSET + CLOUDS)
+     * 3. SKY DOME GLSL (ORANYE SENJA + AWAN LEMBUT)
      * =========================================================================
      */
-    const skyUniforms = {
-      uTime: { value: 0 },
-      uSunDir: { value: new THREE.Vector3(-0.32, 0.18, -0.92).normalize() }
-    };
-
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
-      fog: false,
-      uniforms: skyUniforms,
+      uniforms: {
+        uTime: { value: 0 },
+        uSunDir: { value: new THREE.Vector3(-0.45, 0.72, 0.55).normalize() }
+      },
       vertexShader: `
         varying vec3 vWorldPos;
         void main() {
@@ -1154,31 +468,29 @@
         }
       `,
       fragmentShader: `
-        varying vec3 vWorldPos;
         uniform float uTime;
         uniform vec3 uSunDir;
+        varying vec3 vWorldPos;
 
         float hash(vec2 p) {
           return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
         }
-
         float noise(vec2 p) {
           vec2 i = floor(p);
           vec2 f = fract(p);
-          vec2 u = f * f * (3.0 - 2.0 * f);
+          f = f * f * (3.0 - 2.0 * f);
           return mix(
-            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-            u.y
+            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), f.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+            f.y
           );
         }
-
         float fbm(vec2 p) {
           float v = 0.0;
           float a = 0.5;
           for (int i = 0; i < 4; i++) {
             v += a * noise(p);
-            p *= 2.02;
+            p *= 2.05;
             a *= 0.5;
           }
           return v;
@@ -1188,36 +500,26 @@
           vec3 dir = normalize(vWorldPos);
           float h = clamp(dir.y, 0.0, 1.0);
 
-          // Dusk blue-purple zenith -> burnt orange -> bright peach gold horizon
-          vec3 colZenith = vec3(0.11, 0.10, 0.24);
-          vec3 colMid    = vec3(0.42, 0.20, 0.28);
-          vec3 colOrange = vec3(0.92, 0.42, 0.16);
-          vec3 colGold   = vec3(1.00, 0.72, 0.36);
+          vec3 colHorizon = vec3(0.80, 0.87, 0.93);
+          vec3 colMid     = vec3(0.50, 0.70, 0.90);
+          vec3 colZenith  = vec3(0.19, 0.42, 0.74);
 
-          vec3 sky = mix(colGold, colOrange, smoothstep(0.0, 0.18, h));
-          sky = mix(sky, colMid, smoothstep(0.16, 0.46, h));
-          sky = mix(sky, colZenith, smoothstep(0.42, 0.92, h));
+          vec3 col = mix(colHorizon, colMid, smoothstep(0.0, 0.32, h));
+          col = mix(col, colZenith, smoothstep(0.24, 0.85, h));
 
-          // Sun glow halo behind building
           float sunDot = max(dot(dir, uSunDir), 0.0);
-          sky += vec3(1.0, 0.68, 0.32) * pow(sunDot, 10.0) * 0.55;
-          sky += vec3(1.0, 0.90, 0.70) * pow(sunDot, 120.0) * 0.95;
+          col += vec3(1.0, 0.97, 0.90) * pow(sunDot, 24.0) * 0.25;
+          col += vec3(1.0, 0.98, 0.94) * pow(sunDot, 500.0) * 0.9;
 
-          // Animated sunset wispy clouds near horizon
-          if (dir.y > 0.01) {
-            vec2 cloudUV = dir.xz / (dir.y + 0.16) * 1.1 + vec2(uTime * 0.008, -uTime * 0.003);
-            float cl = fbm(cloudUV * 1.4);
-            float cloudMask = smoothstep(0.44, 0.78, cl) * smoothstep(0.02, 0.18, dir.y) * smoothstep(0.85, 0.22, dir.y);
-            vec3 cloudCol = mix(vec3(0.86, 0.34, 0.22), vec3(1.0, 0.78, 0.48), pow(sunDot, 2.0));
-            sky = mix(sky, cloudCol, cloudMask * 0.62);
+          if (dir.y > 0.02) {
+            vec2 cloudUV = dir.xz / (dir.y + 0.18) * 1.4 + vec2(uTime * 0.008, 0.0);
+            float c = fbm(cloudUV);
+            float cloudMask = smoothstep(0.46, 0.78, c) * smoothstep(0.02, 0.18, dir.y) * (1.0 - smoothstep(0.55, 0.95, dir.y));
+            vec3 cloudCol = mix(vec3(0.78, 0.82, 0.87), vec3(1.0, 1.0, 1.0), smoothstep(0.35, 0.85, c) * (0.4 + 0.6 * sunDot));
+            col = mix(col, cloudCol, cloudMask * 0.78);
           }
 
-          // Dark horizon ground bounce below y=0
-          if (dir.y < 0.0) {
-            sky = mix(colOrange * 0.4, vec3(0.09, 0.06, 0.05), clamp(-dir.y * 5.0, 0.0, 1.0));
-          }
-
-          gl_FragColor = vec4(sky, 1.0);
+          gl_FragColor = vec4(col, 1.0);
         }
       `
     });
@@ -1226,63 +528,59 @@
 
     /**
      * =========================================================================
-     * 4. TEKSTUR PBR PROSEDURAL
+     * 4. TEKSTUR PROSEDURAL (BATU PLAZA, BETON, DAUN, BENDERA, VIDEOTRON)
      * =========================================================================
      */
-    function createPlazaTileTexture() {
+    function createPlazaTexture() { // aspal
       const c = document.createElement('canvas');
-      c.width = 512; c.height = 512;
+      c.width = c.height = 512;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#332d2b';
+      ctx.fillStyle = '#4a4c4f';
       ctx.fillRect(0, 0, 512, 512);
-      const grid = 4, size = 512 / grid;
-      for (let y = 0; y < grid; y++) {
-        for (let x = 0; x < grid; x++) {
-          const v = 46 + Math.floor(Math.random() * 14);
-          ctx.fillStyle = `rgb(${v + 4}, ${v}, ${v - 2})`;
-          ctx.fillRect(x * size + 2, y * size + 2, size - 4, size - 4);
-        }
+      for (let i = 0; i < 26000; i++) {
+        const v = 45 + Math.random() * 90;
+        ctx.fillStyle = `rgba(${v},${v},${v + 3},0.6)`;
+        const d = 1 + Math.random() * 2;
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, d, d);
       }
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(14, 14);
+      tex.repeat.set(56, 56);
       tex.anisotropy = 8;
       return tex;
     }
 
     function createConcreteTexture() {
       const c = document.createElement('canvas');
-      c.width = 512; c.height = 512;
+      c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#3d3938';
-      ctx.fillRect(0, 0, 512, 512);
-      ctx.strokeStyle = 'rgba(20, 17, 16, 0.5)';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(0, 0, 256, 256);
-      ctx.strokeRect(256, 0, 256, 256);
-      ctx.strokeRect(0, 256, 256, 256);
-      ctx.strokeRect(256, 256, 256, 256);
-      for (let i = 0; i < 3200; i++) {
-        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,235,215,0.03)' : 'rgba(12,10,10,0.07)';
-        ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+      ctx.fillStyle = '#5e534d';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1800; i++) {
+        const g = 75 + Math.floor(Math.random() * 40);
+        ctx.fillStyle = `rgba(${g + 8},${g},${g - 6},0.28)`;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
       }
+      ctx.strokeStyle = 'rgba(20,14,10,0.25)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(0, 0, 256, 256);
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 2);
+      tex.repeat.set(4, 2);
       return tex;
     }
 
-    function createPerforatedMetalTex() {
+    function createPerforatedTexture() {
       const c = document.createElement('canvas');
       c.width = 128; c.height = 128;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#252120';
+      ctx.fillStyle = '#3d2c26';
       ctx.fillRect(0, 0, 128, 128);
-      ctx.fillStyle = '#0e0b0a';
+      ctx.fillStyle = '#190f0c';
       for (let y = 8; y < 128; y += 16) {
         for (let x = 8; x < 128; x += 16) {
           ctx.beginPath();
-          ctx.arc(x + ((y / 16) % 2) * 8, y, 4, 0, Math.PI * 2);
+          ctx.arc(x, y, 4.2, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -1292,1050 +590,1282 @@
       return tex;
     }
 
-    // Ganti dengan nama file gambar logomu sendiri (misalnya: 'logo.png' di folder yang sama dengan index.html)
-    const CUSTOM_LOGO_URL = 'logo.png';
-
-    function createFacadeSignTexture() {
+    function createLeafCardTexture() {
       const c = document.createElement('canvas');
-      c.width = 1024; c.height = 256;
+      c.width = c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, 1024, 256);
+      for (let i = 0; i < 90; i++) {
+        const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 100;
+        const len = 14 + Math.random() * 10, w = len * 0.42;
+        ctx.save();
+        ctx.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r);
+        ctx.rotate(a + (Math.random() - 0.5) * 1.6);
+        ctx.fillStyle = `hsl(${85 + Math.random() * 30}, ${38 + Math.random() * 18}%, ${20 + Math.random() * 22}%)`;
+        ctx.beginPath();
+        ctx.moveTo(-len, 0);
+        ctx.quadraticCurveTo(0, -w, len, 0);
+        ctx.quadraticCurveTo(0, w, -len, 0);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(200,220,150,0.35)';
+        ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len * 0.8, 0); ctx.stroke();
+        ctx.restore();
+      }
+      return new THREE.CanvasTexture(c);
+    }
 
-      // Bold illuminated "R7 COURT"
-      ctx.shadowColor = 'rgba(255, 225, 180, 0.7)';
-      ctx.shadowBlur = 18;
+    function createBannerTexture(customImg) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0, '#102446');
+      grad.addColorStop(0.55, '#193159');
+      grad.addColorStop(1, '#10182b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 512);
+
+      // Aksen diagonal merah-oranye modern
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.moveTo(0, 390);
+      ctx.lineTo(256, 280);
+      ctx.lineTo(256, 330);
+      ctx.lineTo(0, 440);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(0, 455);
+      ctx.lineTo(256, 345);
+      ctx.lineTo(256, 385);
+      ctx.lineTo(0, 495);
+      ctx.closePath();
+      ctx.fill();
+
+      if (customImg) {
+        const aspect = customImg.width / customImg.height;
+        const w = 148;
+        const h = w / aspect;
+        ctx.drawImage(customImg, (256 - w) / 2, 110, w, h);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 84px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('R7', 128, 195);
+        ctx.fillStyle = '#fb923c';
+        ctx.fillRect(68, 212, 120, 6);
+      }
+
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = '700 22px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('R7 COURT', 128, 260);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 13px Inter, sans-serif';
+      ctx.fillText('ANNUAL MEETING 2027', 128, 284);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createFacadeSignTexture(text) {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 192;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.shadowColor = 'rgba(255, 224, 178, 0.85)';
+      ctx.shadowBlur = 24;
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 108px Poppins, sans-serif';
+      ctx.font = '800 116px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('R7 COURT', 512, 134);
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.anisotropy = 8;
-      return tex;
+      ctx.fillText(text, c.width / 2, c.height / 2);
+      return new THREE.CanvasTexture(c);
     }
 
-    function createBadmintonCourtTexture() {
+    function createFallbackLogoTexture() {
       const c = document.createElement('canvas');
-      c.width = 1024; c.height = 2048;
+      c.width = 512; c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#0e4e39';
-      ctx.fillRect(0, 0, 1024, 2048);
-
-      const padX = 76, padY = 84;
-      const cw = 1024 - padX * 2, ch = 2048 - padY * 2;
-      ctx.fillStyle = '#12664a';
-      ctx.fillRect(padX, padY, cw, ch);
-
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 10;
-      ctx.strokeRect(padX, padY, cw, ch);
-
-      const sOff = cw * 0.075;
-      ctx.beginPath();
-      ctx.moveTo(padX + sOff, padY); ctx.lineTo(padX + sOff, padY + ch);
-      ctx.moveTo(padX + cw - sOff, padY); ctx.lineTo(padX + cw - sOff, padY + ch);
-      ctx.stroke();
-
-      const shortOff = ch * 0.148, longOff = ch * 0.056;
-      ctx.beginPath();
-      ctx.moveTo(padX, 1024 - shortOff); ctx.lineTo(padX + cw, 1024 - shortOff);
-      ctx.moveTo(padX, 1024 + shortOff); ctx.lineTo(padX + cw, 1024 + shortOff);
-      ctx.moveTo(padX, padY + longOff); ctx.lineTo(padX + cw, padY + longOff);
-      ctx.moveTo(padX, padY + ch - longOff); ctx.lineTo(padX + cw, padY + ch - longOff);
-      ctx.moveTo(512, padY); ctx.lineTo(512, 1024 - shortOff);
-      ctx.moveTo(512, 1024 + shortOff); ctx.lineTo(512, padY + ch);
-      ctx.stroke();
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.anisotropy = 8;
-      return tex;
+      ctx.clearRect(0, 0, 512, 256);
+      ctx.shadowColor = 'rgba(251, 146, 60, 0.9)';
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 148px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('R7', 256, 122);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(150, 200, 212, 12);
+      return new THREE.CanvasTexture(c);
     }
 
-    function createNetTexture() {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 128;
-      const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, 256, 128);
-      ctx.fillStyle = '#fff7ed';
-      ctx.fillRect(0, 0, 256, 14);
-      ctx.strokeStyle = 'rgba(255, 245, 235, 0.58)';
-      ctx.lineWidth = 2;
-      for (let x = 0; x <= 256; x += 16) { ctx.beginPath(); ctx.moveTo(x, 14); ctx.lineTo(x, 128); ctx.stroke(); }
-      for (let y = 14; y <= 128; y += 16) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.repeat.set(16, 1);
-      return tex;
-    }
-
-    function createPlaqueTexture(cp) {
+    function createVideotronTexture(cp) {
       const c = document.createElement('canvas');
       c.width = 1024; c.height = 512;
       const ctx = c.getContext('2d');
-      const g = ctx.createLinearGradient(0, 0, 1024, 512);
-      g.addColorStop(0, '#18100c'); g.addColorStop(1, '#2b1810');
-      ctx.fillStyle = g;
+
+      const grad = ctx.createLinearGradient(0, 0, 1024, 512);
+      grad.addColorStop(0, '#141a2b');
+      grad.addColorStop(0.6, '#271419');
+      grad.addColorStop(1, '#3b1c12');
+      ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 1024, 512);
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(0, 0, 1024, 14);
-      ctx.strokeStyle = 'rgba(255, 224, 185, 0.24)';
+
+      // Aksen garis geometris
+      ctx.fillStyle = 'rgba(234, 88, 12, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(640, 0); ctx.lineTo(1024, 0); ctx.lineTo(1024, 512); ctx.lineTo(500, 512);
+      ctx.closePath(); ctx.fill();
+
+      ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 4;
-      ctx.strokeRect(20, 24, 984, 468);
+      ctx.strokeRect(18, 18, 988, 476);
 
       ctx.fillStyle = '#fbbf24';
-      ctx.font = '700 24px Poppins, sans-serif';
-      ctx.fillText(cp.badge, 56, 80);
+      ctx.font = '700 26px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(cp.tag, 60, 88);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 40px Poppins, sans-serif';
-      const words = cp.title.split(' ');
-      let line = '', y = 148;
+      ctx.font = '800 54px Inter, sans-serif';
+      const titleLine = cp.title.toUpperCase();
+      ctx.fillText(titleLine.length > 26 ? titleLine.slice(0, 26) + '...' : titleLine, 60, 165);
+
+      ctx.fillStyle = '#fed7aa';
+      ctx.font = '400 26px Inter, sans-serif';
+      const words = cp.desc.split(' ');
+      let line = '', y = 230;
       for (let i = 0; i < words.length; i++) {
         const test = line + words[i] + ' ';
-        if (ctx.measureText(test).width > 900 && i > 0) {
-          ctx.fillText(line.trim(), 56, y); line = words[i] + ' '; y += 50;
-        } else line = test;
+        if (test.length > 52) {
+          ctx.fillText(line, 60, y);
+          line = words[i] + ' ';
+          y += 38;
+          if (y > 330) { line += '...'; break; }
+        } else {
+          line = test;
+        }
       }
-      ctx.fillText(line.trim(), 56, y);
+      ctx.fillText(line, 60, y);
 
-      ctx.fillStyle = '#e7d5c5';
-      ctx.font = '400 22px Poppins, sans-serif';
-      ctx.fillText(cp.subtitle.length > 78 ? cp.subtitle.slice(0, 75) + '...' : cp.subtitle, 56, y + 48);
-
+      // Metrik bawah
       cp.metrics.forEach((m, idx) => {
-        const bx = 56 + idx * 314;
-        ctx.fillStyle = 'rgba(255, 237, 213, 0.06)';
-        ctx.fillRect(bx, 326, 284, 130);
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.36)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(bx, 326, 284, 130);
-
+        const mx = 60 + idx * 290;
         ctx.fillStyle = '#fbbf24';
-        ctx.font = '700 36px Poppins, sans-serif';
-        ctx.fillText(m.value, bx + 20, 384);
-        ctx.fillStyle = '#d6c3b3';
-        ctx.font = '500 20px Poppins, sans-serif';
-        ctx.fillText(m.label, bx + 20, 426);
+        ctx.font = '800 42px Inter, sans-serif';
+        ctx.fillText(m.value, mx, 420);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 20px Inter, sans-serif';
+        ctx.fillText(m.label, mx, 452);
       });
+
       return new THREE.CanvasTexture(c);
     }
 
-    function createBadgeSpriteTex(code, accent) {
+    function createWallPlaqueTexture(cp) {
       const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
+      c.width = 512; c.height = 320;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = 'rgba(20, 12, 8, 0.92)';
-      ctx.beginPath(); ctx.arc(128, 128, 110, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = accent; ctx.lineWidth = 14; ctx.stroke();
-      ctx.fillStyle = '#fff7ed';
-      ctx.font = '800 92px Poppins, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(code, 128, 132);
+      ctx.fillStyle = '#1f1510';
+      ctx.fillRect(0, 0, 512, 320);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(10, 10, 492, 300);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '700 22px Inter, sans-serif';
+      ctx.fillText(cp.tag, 32, 58);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 32px Inter, sans-serif';
+      const titleWords = cp.title.split(' ');
+      let l = '', ty = 110;
+      for (const w of titleWords) {
+        if ((l + w).length > 22) {
+          ctx.fillText(l, 32, ty);
+          l = w + ' ';
+          ty += 38;
+        } else l += w + ' ';
+      }
+      ctx.fillText(l, 32, ty);
+
+      ctx.fillStyle = '#fed7aa';
+      ctx.font = '400 18px Inter, sans-serif';
+      ctx.fillText('Klik checkpoint untuk membuka detail →', 32, 275);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createBadgeTexture(code) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(28, 17, 10, 0.92)';
+      ctx.beginPath();
+      ctx.arc(64, 64, 56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = '800 48px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(code, 64, 67);
       return new THREE.CanvasTexture(c);
     }
 
     /**
      * =========================================================================
-     * 5. MATERIAL ARSITEKTUR
+     * 5. LINGKUNGAN PLAZA, FASAD GEDUNG R7 COURT & INTERIOR BWF
      * =========================================================================
      */
-    const concreteMat = new THREE.MeshStandardMaterial({
-      map: createConcreteTexture(),
-      roughness: 0.72,
-      metalness: 0.14
-    });
-    const steelMat = new THREE.MeshStandardMaterial({
-      color: 0x22201f,
-      roughness: 0.34,
-      metalness: 0.85
-    });
-    const ledAmberMat = new THREE.MeshBasicMaterial({ color: 0xffd28a });
-    const ledWarmWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffe8c2 });
-    const perfMetalMat = new THREE.MeshStandardMaterial({
-      map: createPerforatedMetalTex(),
-      roughness: 0.55,
-      metalness: 0.68
-    });
-    const plazaMat = new THREE.MeshStandardMaterial({
-      map: createPlazaTileTexture(),
-      roughness: 0.24,   // Sleek glossy stone sheen reflecting sunset & building lights
-      metalness: 0.35
-    });
+    const plazaTex = createPlazaTexture();
+    const concreteTex = createConcreteTexture();
+    const perfTex = createPerforatedTexture();
+    const leafCardTex = createLeafCardTexture();
+    const bannerMaterials = [];
+    const wallPlaqueMeshes = {};
+    let videotronScreenMat = null;
 
-    /**
-     * =========================================================================
-     * 6. PLAZA DEPAN, TANGGA, PLANTER, T-LAMP & POHON
-     * =========================================================================
-     */
-    const plaza = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), plazaMat);
-    plaza.rotation.x = -Math.PI / 2;
-    plaza.position.y = 0;
-    plaza.receiveShadow = true;
-    scene.add(plaza);
+    // Tanah / Plaza Reflektif
+    const plazaFloor = new THREE.Mesh(
+      new THREE.CircleGeometry(218, 64),
+      new THREE.MeshStandardMaterial({
+        map: plazaTex,
+        bumpMap: plazaTex,
+        bumpScale: 0.02,
+        roughness: 0.95,
+        metalness: 0
+      })
+    );
+    plazaFloor.rotation.x = -Math.PI / 2;
+    plazaFloor.position.set(0, 0, 16);
+    plazaFloor.receiveShadow = true;
+    scene.add(plazaFloor);
 
-    // Wide Entrance Staircase leading from Plaza (y=0) up to Hall floor (y=0.9)
-    const HALL_ELEV = 0.9;
-    const stairGroup = new THREE.Group();
-    const numSteps = 5;
-    for (let i = 0; i < numSteps; i++) {
-      const sh = (HALL_ELEV / numSteps) * (i + 1);
-      const step = new THREE.Mesh(
-        new THREE.BoxGeometry(11.6, HALL_ELEV / numSteps, 0.55),
-        new THREE.MeshStandardMaterial({ color: 0x4b4441, roughness: 0.62 })
-      );
-      step.position.set(0, sh - HALL_ELEV / (numSteps * 2), 20.8 - i * 0.55);
+    // Lantai Dalam Hall (Kayu/Terrazzo Hangat)
+    const hallFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(34, 38),
+      new THREE.MeshStandardMaterial({
+        color: 0x7c6048,
+        roughness: 0.48,
+        metalness: 0.08
+      })
+    );
+    hallFloor.rotation.x = -Math.PI / 2;
+    hallFloor.position.set(0, 0.02, -6);
+    hallFloor.receiveShadow = true;
+    scene.add(hallFloor);
+
+    // Tangga Lebar Pintu Masuk
+    const stepMat = new THREE.MeshStandardMaterial({ color: 0x7d6c61, roughness: 0.65 });
+    for (let i = 0; i < 4; i++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(16, 0.18, 1.8 - i * 0.35), stepMat);
+      step.position.set(0, 0.09 + i * 0.18, 13.6 - i * 0.35);
       step.receiveShadow = true;
       step.castShadow = true;
-      stairGroup.add(step);
+      scene.add(step);
     }
-    // Stainless steel handrails flanking stairs
-    const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.92 });
-    [-5.6, 5.6].forEach(rx => {
-      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3.1, 10), railMat);
-      rail.position.set(rx, 1.32, 19.65);
-      rail.rotation.x = Math.PI / 2 + 0.31;
-      stairGroup.add(rail);
+
+    // Dinding & Atap Utama Gedung
+    const concreteMat = new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.72, metalness: 0.08 });
+    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x2a201b, roughness: 0.55, metalness: 0.35 });
+    const ledStripMat = new THREE.MeshBasicMaterial({ color: 0xfff6e6 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x2a1f1c,
+      transparent: true,
+      opacity: 0.32,
+      roughness: 0.18,
+      metalness: 0.25
     });
-    scene.add(stairGroup);
 
-    // Raised Dark Stone Planter Beds + Lush Green Shrubs + Uplights flanking stairs
-    const shrubMat1 = new THREE.MeshStandardMaterial({ color: 0x263d1e, roughness: 0.9 });
-    const shrubMat2 = new THREE.MeshStandardMaterial({ color: 0x354d23, roughness: 0.88 });
-    [-11.2, 11.2].forEach(px => {
-      const planter = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.56, 3.2), concreteMat);
-      planter.position.set(px, 0.28, 19.8);
-      planter.receiveShadow = true;
-      planter.castShadow = true;
-      scene.add(planter);
+    // Atap melengkung depan
+    const archShape = new THREE.Shape();
+    archShape.moveTo(-22, 0);
+    archShape.quadraticCurveTo(0, 5.4, 22, 0);
+    archShape.lineTo(22, -2.1);
+    archShape.quadraticCurveTo(0, 3.2, -22, -2.1);
+    archShape.closePath();
 
-      for (let i = -3.8; i <= 3.8; i += 1.25) {
-        const bush = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(0.55 + Math.random() * 0.25, 1),
-          Math.random() > 0.45 ? shrubMat1 : shrubMat2
-        );
-        bush.position.set(px + i, 0.82, 19.8 + (Math.random() - 0.5) * 0.8);
-        bush.scale.set(1.2, 0.85, 1.1);
-        bush.castShadow = true;
-        scene.add(bush);
+    const archMesh = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(archShape, { depth: 3.2, bevelEnabled: false }),
+      concreteMat
+    );
+    archMesh.position.set(0, 10.6, 10.8);
+    archMesh.castShadow = true;
+    archMesh.receiveShadow = true;
+    scene.add(archMesh);
+
+    // Strip LED di tepi bawah lengkungan atap
+    const ledCurvePoints = [];
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40;
+      const x = -21.8 + t * 43.6;
+      const u = t;
+      const y = (1 - u) * (1 - u) * (-2.1) + 2 * (1 - u) * u * 3.2 + u * u * (-2.1);
+      ledCurvePoints.push(new THREE.Vector3(x, 10.6 + y - 0.06, 14.05));
+    }
+    const ledTube = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ledCurvePoints), 40, 0.07, 8, false),
+      ledStripMat
+    );
+    scene.add(ledTube);
+
+    // Tulisan Menyala R7 COURT
+    const facadeTextMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.6, 2.2),
+      new THREE.MeshBasicMaterial({ map: createFacadeSignTexture('R7 COURT'), transparent: true })
+    );
+    facadeTextMesh.position.set(0, 11.15, 14.18);
+    scene.add(facadeTextMesh);
+
+    // Slot Logo Kustom (logo.png dengan fallback R7)
+    const logoMat = new THREE.MeshBasicMaterial({
+      map: createFallbackLogoTexture(),
+      transparent: true
+    });
+    const logoMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), logoMat);
+    logoMesh.position.set(0, 13.35, 14.2);
+    scene.add(logoMesh);
+
+    // Pilar Miring V-Shape Kiri & Kanan dengan Jalur LED
+    [-1, 1].forEach((side) => {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.1, 12.2, 2.6), concreteMat);
+      pillar.position.set(side * 12.8, 5.4, 12.5);
+      pillar.rotation.z = side * -0.18;
+      pillar.castShadow = true;
+      pillar.receiveShadow = true;
+      scene.add(pillar);
+
+      const ledLine = new THREE.Mesh(new THREE.BoxGeometry(0.16, 11.8, 0.16), ledStripMat);
+      ledLine.position.set(side * 12.2, 5.4, 13.85);
+      ledLine.rotation.z = side * -0.18;
+      scene.add(ledLine);
+
+      // Sayap panel berlubang
+      const wing = new THREE.Mesh(
+        new THREE.BoxGeometry(9.2, 9.2, 1.4),
+        new THREE.MeshStandardMaterial({ map: perfTex, roughness: 0.6, metalness: 0.35 })
+      );
+      wing.position.set(side * 18.2, 4.8, 10.6);
+      wing.rotation.y = side * -0.22;
+      wing.castShadow = true;
+      scene.add(wing);
+    });
+
+    // Kanopi Pintu Masuk + Downlight
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(21, 0.9, 6.2), concreteMat);
+    canopy.position.set(0, 5.2, 14.2);
+    canopy.castShadow = true;
+    canopy.receiveShadow = true;
+    scene.add(canopy);
+
+    for (let x = -8; x <= 8; x += 4) {
+      for (let z = 12.6; z <= 15.8; z += 1.6) {
+        const dl = new THREE.Mesh(new THREE.CircleGeometry(0.18, 16), ledStripMat);
+        dl.rotation.x = Math.PI / 2;
+        dl.position.set(x, 4.73, z);
+        scene.add(dl);
       }
+    }
 
-      const uplight = new THREE.PointLight(0xffa94d, 0.9, 10);
-      uplight.position.set(px, 0.95, 20.6);
-      scene.add(uplight);
+    // Dinding Kaca Curtain Wall Depan (Dengan bukaan pintu tengah)
+    const upperGlass = new THREE.Mesh(new THREE.PlaneGeometry(23.5, 5.8), glassMat);
+    upperGlass.position.set(0, 8.2, 12.2);
+    scene.add(upperGlass);
+
+    [-7.6, 7.6].forEach((gx) => {
+      const sideGlass = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 5.1), glassMat);
+      sideGlass.position.set(gx, 2.6, 12.2);
+      scene.add(sideGlass);
     });
 
-    // Minimalist T-shaped dark lamp posts flanking the plaza
-    function createTLamp(x, z) {
+    // Mullion vertikal kaca
+    for (let mx = -11; mx <= 11; mx += 2.75) {
+      if (Math.abs(mx) < 3.1) {
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 5.6, 0.14), darkTrimMat);
+        topBar.position.set(mx, 8.2, 12.22);
+        scene.add(topBar);
+      } else {
+        const fullBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 11.1, 0.14), darkTrimMat);
+        fullBar.position.set(mx, 5.6, 12.22);
+        scene.add(fullBar);
+      }
+    }
+    const transBar = new THREE.Mesh(new THREE.BoxGeometry(23.8, 0.18, 0.18), darkTrimMat);
+    transBar.position.set(0, 5.2, 12.24);
+    scene.add(transBar);
+
+    // Dinding Interior Hall (Samping & Belakang)
+    const sideWallGeo = new THREE.BoxGeometry(0.8, 12.5, 36);
+    const leftWall = new THREE.Mesh(sideWallGeo, concreteMat);
+    leftWall.position.set(-15.5, 6.25, -6);
+    leftWall.receiveShadow = true;
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(sideWallGeo, concreteMat);
+    rightWall.position.set(15.5, 6.25, -6);
+    rightWall.receiveShadow = true;
+    scene.add(rightWall);
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(32, 12.5, 0.8), concreteMat);
+    backWall.position.set(0, 6.25, -24);
+    backWall.receiveShadow = true;
+    scene.add(backWall);
+
+    const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(33, 0.8, 37), darkTrimMat);
+    roofSlab.position.set(0, 12.6, -6);
+    scene.add(roofSlab);
+
+    // Lampu Linear Plafon Interior Hall
+    for (let z = -16; z <= 6; z += 6) {
+      [-7.5, 0, 7.5].forEach((x) => {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 0.6), ledStripMat);
+        lamp.position.set(x, 12.1, z);
+        scene.add(lamp);
+      });
+    }
+
+    // Panggung Utara (Stage Resolusi)
+    const stage = new THREE.Mesh(new THREE.BoxGeometry(14, 0.55, 4.2), darkTrimMat);
+    stage.position.set(0, 0.28, -21.2);
+    stage.receiveShadow = true;
+    scene.add(stage);
+
+    const stageEdgeLed = new THREE.Mesh(new THREE.BoxGeometry(14, 0.08, 0.08), ledStripMat);
+    stageEdgeLed.position.set(0, 0.56, -19.1);
+    scene.add(stageEdgeLed);
+
+    // Lapangan Badminton BWF di Tengah Hall
+    const courtBase = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.7, 14.0),
+      new THREE.MeshStandardMaterial({ color: 0x0f6b47, roughness: 0.55 })
+    );
+    courtBase.rotation.x = -Math.PI / 2;
+    courtBase.position.set(0, 0.05, -5.0);
+    courtBase.receiveShadow = true;
+    scene.add(courtBase);
+
+    // Garis Lapangan Putih
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+    const addCourtLine = (w, h, x, z) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lineMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.065, z);
+      scene.add(m);
+    };
+    addCourtLine(6.1, 0.06, 0, -11.7);
+    addCourtLine(6.1, 0.06, 0, 1.7);
+    addCourtLine(0.06, 13.4, -3.05, -5.0);
+    addCourtLine(0.06, 13.4, 3.05, -5.0);
+    addCourtLine(0.06, 13.4, -2.59, -5.0);
+    addCourtLine(0.06, 13.4, 2.59, -5.0);
+    addCourtLine(6.1, 0.06, 0, -6.98);
+    addCourtLine(6.1, 0.06, 0, -3.02);
+    addCourtLine(0.06, 4.72, 0, -9.34);
+    addCourtLine(0.06, 4.72, 0, -0.66);
+
+    // Net & Tiang Badminton
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+    [-3.15, 3.15].forEach((px) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.55, 12), poleMat);
+      pole.position.set(px, 0.78, -5.0);
+      scene.add(pole);
+    });
+    const netMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.3, 0.76),
+      new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+    );
+    netMesh.position.set(0, 1.15, -5.0);
+    scene.add(netMesh);
+    const netTape = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.07, 0.03), lineMat);
+    netTape.position.set(0, 1.53, -5.0);
+    scene.add(netTape);
+
+    /**
+     * =========================================================================
+     * 6. LED BACKDROP VIDEOTRON (CP 01) DI PLAZA DEPAN
+     * =========================================================================
+     */
+    const videoGroup = new THREE.Group();
+    videoGroup.position.set(-7.6, 0, 22.8);
+    videoGroup.rotation.y = 0.24;
+
+    const pedestal = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.55, 0.9), darkTrimMat);
+    pedestal.position.y = 0.28;
+    pedestal.castShadow = true;
+    videoGroup.add(pedestal);
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(8.2, 4.74, 0.35), darkTrimMat);
+    frame.position.y = 2.92;
+    frame.castShadow = true;
+    videoGroup.add(frame);
+
+    const pedLed = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.08, 0.08), ledStripMat);
+    pedLed.position.set(0, 0.57, 0.47);
+    videoGroup.add(pedLed);
+
+    videotronScreenMat = new THREE.MeshBasicMaterial({ map: createVideotronTexture(CHECKPOINTS[0]) });
+    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 4.3875), videotronScreenMat);
+    screenMesh.position.set(0, 2.92, 0.19);
+    screenMesh.userData = { checkpointId: 1 };
+    videoGroup.add(screenMesh);
+
+    scene.add(videoGroup);
+
+    /**
+     * =========================================================================
+     * 7. TIANG LAMPU T-SHAPED + BENDERA LOGO MELAMBAI + BANGKU LED + POHON
+     * =========================================================================
+     */
+    const wavingFlags = [];
+    const defaultBannerTex = createBannerTexture(null);
+
+    function addLampPostWithBanner(x, z, rotY = 0) {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 5.2, 12), steelMat);
-      pole.position.y = 2.6; pole.castShadow = true; g.add(pole);
+      g.rotation.y = rotY;
 
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 0.28), steelMat);
-      arm.position.y = 5.2; g.add(arm);
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.18, 6.2, 0.18), darkTrimMat);
+      pole.position.y = 3.1;
+      pole.castShadow = true;
+      g.add(pole);
 
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.2), ledWarmWhiteMat);
-      glow.rotation.x = Math.PI / 2; glow.position.y = 5.12; g.add(glow);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.14, 0.32), darkTrimMat);
+      arm.position.set(0, 6.2, 0);
+      g.add(arm);
 
-      const pl = new THREE.PointLight(0xffb866, 1.4, 18);
-      pl.position.set(0, 4.7, 0); g.add(pl);
+      const lampHead = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.24), ledStripMat);
+      lampHead.rotation.x = Math.PI / 2;
+      lampHead.position.set(0, 6.12, 0);
+      g.add(lampHead);
+
+      // Bracket & Bendera Logo
+      const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 8), poleMat);
+      topBar.rotation.z = Math.PI / 2;
+      topBar.position.set(0.75, 5.15, 0);
+      g.add(topBar);
+
+      const botBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 8), poleMat);
+      botBar.rotation.z = Math.PI / 2;
+      botBar.position.set(0.75, 2.55, 0);
+      g.add(botBar);
+
+      const flagGeo = new THREE.PlaneGeometry(1.22, 2.52, 8, 12);
+      const flagMat = new THREE.MeshStandardMaterial({ map: defaultBannerTex, roughness: 0.6 });
+      // Sisi belakang: UV dibalik agar tulisan tidak terbaca terbalik
+      const backGeo = flagGeo.clone();
+      backGeo.setAttribute('position', flagGeo.attributes.position);
+      const uv = backGeo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+      const backMat = new THREE.MeshStandardMaterial({ map: defaultBannerTex, roughness: 0.6, side: THREE.BackSide });
+      bannerMaterials.push(flagMat, backMat);
+
+      const flag = new THREE.Mesh(flagGeo, flagMat);
+      flag.add(new THREE.Mesh(backGeo, backMat));
+      flag.position.set(0.78, 3.85, 0);
+      flag.rotation.y = -rotY; // muka bendera selalu menghadap depan (+Z)
+      g.add(flag);
+      wavingFlags.push({ mesh: flag, basePos: flagGeo.attributes.position.array.slice(), phase: x * 0.5 + z * 0.3, side: Math.cos(rotY) >= 0 ? 1 : -1 });
+
+      const pt = new THREE.PointLight(0xfff2e0, 0.2, 16, 1.8);
+      pt.position.set(0, 5.8, 0.4);
+      g.add(pt);
+
       scene.add(g);
     }
-    createTLamp(-14.5, 28.5);
-    createTLamp(14.5, 28.5);
-    createTLamp(-19.5, 19.5);
-    createTLamp(19.5, 19.5);
 
-    // Organic Multi-clustered Trees framing plaza edges
-    function createTree(x, z, scale = 1) {
+    addLampPostWithBanner(9.8, 22.8, Math.PI);
+    addLampPostWithBanner(12.2, 16.5, Math.PI);
+    addLampPostWithBanner(-12.2, 16.5, 0);
+
+    // Bangku Plaza Ber-LED
+    function addLedBench(x, z, rotY = 0) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+      const wood = new THREE.Mesh(
+        new THREE.BoxGeometry(3.8, 0.48, 0.85),
+        new THREE.MeshStandardMaterial({ color: 0x6e472c, roughness: 0.65 })
+      );
+      wood.position.y = 0.38;
+      wood.castShadow = true;
+      wood.receiveShadow = true;
+      g.add(wood);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.06, 0.06), ledStripMat);
+      led.position.set(0, 0.14, 0.38);
+      g.add(led);
+      scene.add(g);
+    }
+    addLedBench(11.6, 25.5, -0.35);
+
+    // Pohon & semak: ribuan daun kecil (instanced) dengan bayangan berbentuk daun
+    const leafMat = new THREE.MeshStandardMaterial({
+      map: leafCardTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.75,
+      emissive: 0x14210c
+    });
+    const leafDepthMat = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking, map: leafCardTex, alphaTest: 0.5
+    });
+    const leafGeo = new THREE.PlaneGeometry(1, 1);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3c, roughness: 1, map: concreteTex, bumpMap: concreteTex, bumpScale: 0.08 });
+
+    function addFoliage(parent, clusters, perCluster, size) {
+      const mesh = new THREE.InstancedMesh(leafGeo, leafMat, clusters.length * perCluster);
+      const d = new THREE.Object3D(), col = new THREE.Color();
+      let n = 0;
+      clusters.forEach(([x, y, z, rx, ry]) => {
+        for (let i = 0; i < perCluster; i++) {
+          const u = Math.random() * 2 - 1, t = Math.random() * Math.PI * 2;
+          const r = Math.cbrt(Math.random()), k = Math.sqrt(1 - u * u);
+          d.position.set(x + r * k * Math.cos(t) * rx, y + r * u * ry, z + r * k * Math.sin(t) * rx);
+          d.rotation.set((Math.random() - 0.5) * 2, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 2);
+          d.scale.setScalar(size * (0.7 + Math.random() * 0.6));
+          d.updateMatrix();
+          mesh.setMatrixAt(n, d.matrix);
+          const light = 0.75 + 0.35 * ((r * u + 1) / 2) + Math.random() * 0.15;
+          mesh.setColorAt(n++, col.setRGB(light, light, light * 0.95));
+        }
+      });
+      mesh.castShadow = true;
+      mesh.customDepthMaterial = leafDepthMat;
+      mesh.frustumCulled = false;
+      parent.add(mesh);
+    }
+
+    function addBranch(parent, from, to, r0, r1) {
+      const dir = to.clone().sub(from);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, dir.length(), 9), trunkMat);
+      m.position.copy(from).addScaledVector(dir, 0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      m.castShadow = true;
+      parent.add(m);
+    }
+
+    function addRealisticTree(x, z, scale = 1) {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
       g.scale.setScalar(scale);
-
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.28, 3.0, 10),
-        new THREE.MeshStandardMaterial({ color: 0x332218, roughness: 0.95 })
-      );
-      trunk.position.y = 1.5; trunk.castShadow = true; g.add(trunk);
-
-      [
-        { x: 0, y: 3.9, z: 0, r: 1.6, m: shrubMat1 },
-        { x: -1.0, y: 3.3, z: 0.4, r: 1.15, m: shrubMat2 },
-        { x: 0.95, y: 3.4, z: -0.3, r: 1.25, m: shrubMat2 },
-        { x: 0.1, y: 4.9, z: 0.1, r: 1.1, m: shrubMat1 }
-      ].forEach(b => {
-        const sp = new THREE.Mesh(new THREE.DodecahedronGeometry(b.r, 1), b.m);
-        sp.position.set(b.x, b.y, b.z); sp.castShadow = true; g.add(sp);
-      });
+      const V = (a, b, c) => new THREE.Vector3(a, b, c);
+      const fork = V(0, 2.5, 0);
+      addBranch(g, V(0, 0, 0), fork, 0.27, 0.17);
+      const clusters = [[0, 5.0, 0, 1.2, 0.95]];
+      addBranch(g, fork, V(0, 4.8, 0), 0.16, 0.05);
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.05 + Math.random() * 0.5;
+        const end = V(Math.cos(a) * 1.25, 3.6 + Math.random() * 1.1, Math.sin(a) * 1.25);
+        addBranch(g, V(0, 2.2 + Math.random() * 0.8, 0), end, 0.1, 0.03);
+        clusters.push([end.x, end.y, end.z, 0.95, 0.7]);
+      }
+      addFoliage(g, clusters, 170, 0.5);
       scene.add(g);
     }
-    createTree(-19.5, 29.0, 1.35);
-    createTree(19.5, 29.0, 1.3);
-    createTree(-23.5, 22.5, 1.55);
-    createTree(23.5, 22.5, 1.55);
-    createTree(-14.2, 21.0, 0.9);
-    createTree(14.2, 21.0, 0.9);
 
-    /**
-     * =========================================================================
-     * 7. BADMINTON HALL EXTERIOR FACADE (REFERENCE PHOTO REPLICA)
-     * =========================================================================
-     */
-    const HALL_W = 28.0; // X: -14..+14
-    const HALL_L = 36.0; // Z: -18..+18
-    const HALL_H = 11.4;
+    addRealisticTree(-15.5, 20.5, 1.15);
+    addRealisticTree(-18.5, 26.5, 1.25);
+    addRealisticTree(15.5, 20.5, 1.15);
+    addRealisticTree(18.5, 26.5, 1.3);
+    addRealisticTree(17.2, 13.5, 0.95);
+    addRealisticTree(-17.2, 13.5, 0.95);
 
-    const hallGroup = new THREE.Group();
-    scene.add(hallGroup);
+    // Semak Planter di Depan Pilar Gedung
+    [-10, -8.2, -6.5, 6.5, 8.2, 10].forEach((bx) => {
+      const g = new THREE.Group();
+      g.position.set(bx, 0, 13.8);
+      addFoliage(g, [[0, 0.6, 0, 0.85, 0.55]], 260, 0.34);
+      scene.add(g);
+    });
 
-    // Sweeping Curved Roof Arch (ExtrudeGeometry)
-    const archShape = new THREE.Shape();
-    // Illuminated Logo Image + "R7 COURT" Sign centered inside curved fascia
-    const signTex = createFacadeSignTexture();
-    const signPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(7.2, 1.8),
-      new THREE.MeshBasicMaterial({ map: signTex, transparent: true })
-    );
-    signPlane.position.set(0, 11.15, 19.48);
-    hallGroup.add(signPlane);
+    // Pemandangan jauh: jalan, pepohonan, gedung kota, dan perbukitan
+    const paint = new THREE.MeshStandardMaterial({ color: 0xe8e8e2, roughness: 0.8 });
+    function addMark(x, z, w, d) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), paint);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.015, z);
+      m.receiveShadow = true;
+      scene.add(m);
+    }
+    for (let x = -120; x <= 120; x += 6) addMark(x, 47, 3, 0.18);
+    [42.5, 51.5].forEach((z) => addMark(0, z, 250, 0.18));
 
-    // Custom Logo Image Slot (di atas tulisan R7 COURT)
-    const logoLoader = new THREE.TextureLoader();
-    logoLoader.load(
+    for (let i = 0; i < 46; i++) {
+      const a = (i / 46) * Math.PI * 2, r = 58 + Math.random() * 12;
+      const x = Math.cos(a) * r, z = 8 + Math.sin(a) * r;
+      if (z > 39 && z < 55) continue; // jangan menutupi jalan
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      addBranch(g, new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 3.5, 0), 0.3, 0.14);
+      addFoliage(g, [[0, 4.6, 0, 2.3, 1.9]], 220, 1.1);
+      scene.add(g);
+    }
+
+    const winCanvas = document.createElement('canvas');
+    winCanvas.width = winCanvas.height = 128;
+    const wc = winCanvas.getContext('2d');
+    wc.fillStyle = '#c9ccd0';
+    wc.fillRect(0, 0, 128, 128);
+    wc.fillStyle = '#4d6178';
+    for (let y = 6; y < 128; y += 16) for (let x = 5; x < 128; x += 16) wc.fillRect(x, y, 10, 10);
+    const winTex = new THREE.CanvasTexture(winCanvas);
+    const cityMats = [0xffffff, 0xd9d2c6, 0xb9c6d4].map((color) => new THREE.MeshStandardMaterial({ map: winTex, color, roughness: 0.6 }));
+    for (let i = 0; i < 80; i++) {
+      const a = (i / 80) * Math.PI * 2, r = 100 + Math.random() * 40;
+      const h = 10 + Math.random() * 26;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(6 + Math.random() * 6, h, 6 + Math.random() * 6), cityMats[i % 3]);
+      b.position.set(Math.cos(a) * r, h / 2, 8 + Math.sin(a) * r);
+      b.rotation.y = -a;
+      scene.add(b);
+    }
+
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x4f6b4a, roughness: 1, flatShading: true });
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2;
+      const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8), hillMat);
+      hill.scale.set(30, 16 + Math.random() * 20, 30);
+      hill.position.set(Math.cos(a) * 180, -2, Math.sin(a) * 180);
+      scene.add(hill);
+    }
+
+    let flagLoaded = false;
+    function setFlagImage(src) {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 992; c.height = 2048; // rasio bendera 1.22 : 2.52
+        const ctx = c.getContext('2d');
+        const k = Math.max(c.width / img.width, c.height / img.height); // penuh, tepi bisa terpotong
+        const w = img.width * k, h = img.height * k;
+        ctx.drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h);
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 8;
+        bannerMaterials.forEach((m) => {
+          m.map = tex;
+          m.needsUpdate = true;
+        });
+        flagLoaded = true;
+      };
+      img.src = src;
+    }
+    if (location.protocol !== 'file:') setFlagImage(FLAG_URL);
+
+    // Backdrop dari KV: otomatis memuat kv.jpeg, atau seret file gambar ke halaman
+    let kvLoaded = false;
+    function setBackdropImage(src) {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 1920; c.height = 1080; // 16:9
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, c.width, c.height);
+        const k = Math.min(c.width / img.width, c.height / img.height); // utuh, tidak terpotong
+        const w = img.width * k, h = img.height * k;
+        ctx.drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h);
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 8;
+        videotronScreenMat.map = tex;
+        videotronScreenMat.toneMapped = false; // warna sama dengan file asli
+        videotronScreenMat.needsUpdate = true;
+        kvLoaded = true;
+      };
+      img.src = src;
+    }
+    if (location.protocol !== 'file:') setBackdropImage(KV_URL);
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      // nama file berawalan "flag" atau "bendera" masuk ke bendera, selain itu ke backdrop
+      const apply = /^(flag|bendera)/i.test(file.name) ? setFlagImage : setBackdropImage;
+      apply(URL.createObjectURL(file));
+    });
+
+    // Muat logo.png kustom jika tersedia di folder yang sama
+    const texLoader = new THREE.TextureLoader();
+    texLoader.load(
       CUSTOM_LOGO_URL,
-      (logoTex) => {
-        logoTex.anisotropy = 8;
-        const aspect = (logoTex.image && logoTex.image.height)
-          ? logoTex.image.width / logoTex.image.height
-          : 1;
-        const logoH = 1.65;
-        const logoW = logoH * aspect;
-        const logoMesh = new THREE.Mesh(
-          new THREE.PlaneGeometry(logoW, logoH),
-          new THREE.MeshBasicMaterial({ map: logoTex, transparent: true })
-        );
-        logoMesh.position.set(0, 12.95, 19.48);
-        hallGroup.add(logoMesh);
+      (tex) => {
+        logoMat.map = tex;
+        logoMat.needsUpdate = true;
+        if (tex.image && tex.image.width && tex.image.height) {
+          const aspect = tex.image.width / tex.image.height;
+          logoMesh.scale.set(Math.min(aspect / 2, 1.6), 1, 1);
+          const updatedBannerTex = createBannerTexture(tex.image);
+          if (!flagLoaded) bannerMaterials.forEach((m) => {
+            m.map = updatedBannerTex;
+            m.needsUpdate = true;
+          });
+        }
       },
       undefined,
       () => {
-        // Jika logo.png belum dimasukkan, tetap tampil bersih tanpa error
+        // Jika logo.png belum ada, tetap gunakan fallback R7 tanpa error
       }
     );
 
-    // Two Iconic Monumental Angled "V-shaped" Pillars with glowing LED strips
-    [-1, 1].forEach(side => {
-      // Inner slanted leg
-      const innerPillar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 10.6, 2.2), concreteMat);
-      innerPillar.position.set(side * 12.2, 4.8, 18.2);
-      innerPillar.rotation.z = side * -0.24;
-      innerPillar.castShadow = true;
-      hallGroup.add(innerPillar);
-
-      // Glowing amber LED strip running down inner edge of V-pillar
-      const ledBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 10.4, 0.14), ledAmberMat);
-      ledBar.position.set(side * 11.42, 4.8, 19.34);
-      ledBar.rotation.z = side * -0.24;
-      hallGroup.add(ledBar);
-
-      // Outer slanted wing leg behind V
-      const outerWing = new THREE.Mesh(new THREE.BoxGeometry(1.3, 9.2, 2.0), concreteMat);
-      outerWing.position.set(side * 15.8, 4.4, 17.5);
-      outerWing.rotation.z = side * 0.28;
-      outerWing.castShadow = true;
-      hallGroup.add(outerWing);
-
-      // Dark perforated architectural metal mesh side wing
-      const perfPanel = new THREE.Mesh(new THREE.BoxGeometry(6.8, 7.6, 0.6), perfMetalMat);
-      perfPanel.position.set(side * 18.6, 4.1, 16.5);
-      perfPanel.rotation.y = side * -0.28;
-      hallGroup.add(perfPanel);
-    });
-
-    // Massive Recessed Curtain Glass Wall with Dark Aluminum Mullions
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffd7a8,
-      transparent: true,
-      opacity: 0.26,
-      roughness: 0.08,
-      metalness: 0.32
-    });
-    const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(23.5, 8.8), glassMat);
-    frontGlass.position.set(0, 5.2, 17.8);
-    hallGroup.add(frontGlass);
-
-    // Vertical & Horizontal Mullions Grid
-    for (let x = -11; x <= 11; x += 2.2) {
-      if (Math.abs(x) < 2.2) continue; // Keep central entrance open
-      const mull = new THREE.Mesh(new THREE.BoxGeometry(0.12, 8.8, 0.2), steelMat);
-      mull.position.set(x, 5.2, 17.82);
-      hallGroup.add(mull);
-    }
-    [2.8, 5.2, 7.6].forEach(y => {
-      const hm = new THREE.Mesh(new THREE.BoxGeometry(23.5, 0.14, 0.22), steelMat);
-      hm.position.set(0, y, 17.82);
-      hallGroup.add(hm);
-    });
-
-    // Wide Projecting Cantilevered Entrance Canopy with Recessed Warm Downlights
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.62, 5.2), concreteMat);
-    canopy.position.set(0, 4.55, 20.1);
-    canopy.castShadow = true;
-    hallGroup.add(canopy);
-
-    // Grid of warm circular recessed downlights under canopy soffit
-    for (let x = -7.5; x <= 7.5; x += 2.5) {
-      for (let z = 18.6; z <= 21.6; z += 1.5) {
-        const dl = new THREE.Mesh(new THREE.CircleGeometry(0.14, 14), ledWarmWhiteMat);
-        dl.rotation.x = Math.PI / 2;
-        dl.position.set(x, 4.23, z);
-        hallGroup.add(dl);
-      }
-    }
-    const canopyLight = new THREE.PointLight(0xffb86c, 1.8, 22);
-    canopyLight.position.set(0, 3.8, 20.2);
-    scene.add(canopyLight);
-
     /**
      * =========================================================================
-     * 8. INTERIOR BADMINTON HALL (SEAMLESS WALKTHROUGH)
+     * 8. CHECKPOINT INTERAKTIF & PLAKAT DINDING
      * =========================================================================
      */
-    // Interior elevated floor slab matching top of stairs
-    const hallFloor = new THREE.Mesh(
-      new THREE.BoxGeometry(HALL_W, HALL_ELEV, HALL_L),
-      new THREE.MeshStandardMaterial({ color: 0x332d2a, roughness: 0.48, metalness: 0.15 })
-    );
-    hallFloor.position.set(0, HALL_ELEV / 2, 0);
-    hallFloor.receiveShadow = true;
-    hallGroup.add(hallFloor);
-
-    // Solid side & north walls
-    const westWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, HALL_H, HALL_L), concreteMat);
-    westWall.position.set(-HALL_W / 2, HALL_H / 2, 0); hallGroup.add(westWall);
-
-    const eastWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, HALL_H, HALL_L), concreteMat);
-    eastWall.position.set(HALL_W / 2, HALL_H / 2, 0); hallGroup.add(eastWall);
-
-    const northWall = new THREE.Mesh(new THREE.BoxGeometry(HALL_W, HALL_H, 0.5), concreteMat);
-    northWall.position.set(0, HALL_H / 2, -HALL_L / 2); hallGroup.add(northWall);
-
-    // Roof enclosure + vaulted steel trusses + LED bay lights
-    const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(HALL_W + 2, 0.4, HALL_L + 2), steelMat);
-    roofSlab.position.set(0, HALL_H + 0.2, 0); hallGroup.add(roofSlab);
-
-    for (let z = -14; z <= 14; z += 7) {
-      const truss = new THREE.Mesh(new THREE.BoxGeometry(HALL_W, 0.28, 0.3), steelMat);
-      truss.position.set(0, HALL_H - 1.1, z); hallGroup.add(truss);
-      [-4.2, 4.2].forEach(lx => {
-        const bay = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.14, 0.5), ledWarmWhiteMat);
-        bay.position.set(lx, HALL_H - 1.32, z); hallGroup.add(bay);
-      });
-    }
-
-    // Regulation BWF Green Badminton Court + Surround Mat
-    const courtMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.7, 14.2),
-      new THREE.MeshStandardMaterial({ map: createBadmintonCourtTexture(), roughness: 0.42 })
-    );
-    courtMesh.rotation.x = -Math.PI / 2;
-    courtMesh.position.set(0, HALL_ELEV + 0.02, 0);
-    courtMesh.receiveShadow = true;
-    hallGroup.add(courtMesh);
-
-    // Net Posts & Semi-transparent woven net
-    [-3.2, 3.2].forEach(px => {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.55, 16), steelMat);
-      post.position.set(px, HALL_ELEV + 0.78, 0); hallGroup.add(post);
-    });
-    const netMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.4, 0.76),
-      new THREE.MeshStandardMaterial({ map: createNetTexture(), transparent: true, side: THREE.DoubleSide })
-    );
-    netMesh.position.set(0, HALL_ELEV + 1.16, 0);
-    hallGroup.add(netMesh);
-
-    // North Stage / Podium for CP 06 Resolusi
-    const stage = new THREE.Mesh(
-      new THREE.BoxGeometry(9.6, 0.38, 3.6),
-      new THREE.MeshStandardMaterial({ color: 0x261c18, roughness: 0.38, metalness: 0.28 })
-    );
-    stage.position.set(0, HALL_ELEV + 0.19, -15.4);
-    hallGroup.add(stage);
-
-    /**
-     * =========================================================================
-     * 9. CHECKPOINT RINGS & PLAQUES
-     * =========================================================================
-     */
-    const interactiveTargets = [];
+    const interactiveMeshes = [screenMesh];
     const checkpointVisuals = [];
 
-    const plaquePositions = [
-      { x: -4.2, y: 1.5, z: 25.5, rotY: 0.22, w: 3.4, h: 1.7, stand: true }, // CP 01 Plaza
-      { x: -13.68, y: HALL_ELEV + 2.1, z: 5.5, rotY: Math.PI / 2, w: 4.2, h: 2.1 },
-      { x: 13.68, y: HALL_ELEV + 2.1, z: 5.5, rotY: -Math.PI / 2, w: 4.2, h: 2.1 },
-      { x: -6.0, y: HALL_ELEV + 1.4, z: -1.6, rotY: Math.PI / 3, w: 3.4, h: 1.7, stand: true },
-      { x: -13.68, y: HALL_ELEV + 2.1, z: -8.5, rotY: Math.PI / 2, w: 4.2, h: 2.1 },
-      { x: 0, y: HALL_ELEV + 2.55, z: -16.8, rotY: 0, w: 6.4, h: 3.1 }
-    ];
-
-    checkpoints.forEach((cp, idx) => {
-      const floorY = cp.beaconPos.z > 19.0 ? 0.04 : HALL_ELEV + 0.04;
-      const col = new THREE.Color(cp.color);
-
-      const beaconGroup = new THREE.Group();
-      beaconGroup.position.set(cp.beaconPos.x, floorY, cp.beaconPos.z);
-      scene.add(beaconGroup);
+    CHECKPOINTS.forEach((cp) => {
+      const g = new THREE.Group();
+      g.position.set(cp.pos.x, 0, cp.pos.z);
 
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.45, 0.62, 32),
-        new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+        new THREE.RingGeometry(0.68, 0.92, 32),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
       );
       ring.rotation.x = -Math.PI / 2;
-      beaconGroup.add(ring);
+      ring.position.y = 0.08;
+      g.add(ring);
 
       const beam = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.42, 2.2, 20, 1, true),
-        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
+        new THREE.CylinderGeometry(0.45, 0.85, 3.2, 24, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0xf59e0b,
+          transparent: true,
+          opacity: 0.24,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        })
       );
-      beam.position.y = 1.1; beaconGroup.add(beam);
+      beam.position.y = 1.6;
+      g.add(beam);
 
-      const sprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: createBadgeSpriteTex(cp.code, cp.color), transparent: true })
+      const badge = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: createBadgeTexture(cp.code), transparent: true })
       );
-      sprite.scale.set(0.75, 0.75, 1); sprite.position.y = 1.55; beaconGroup.add(sprite);
+      badge.position.set(0, 2.05, 0);
+      badge.scale.set(1.15, 1.15, 1);
+      badge.userData = { checkpointId: cp.id };
+      g.add(badge);
 
-      const hitCyl = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.85, 0.85, 2.6, 16),
-        new THREE.MeshBasicMaterial({ visible: false })
-      );
-      hitCyl.position.y = 1.3; hitCyl.userData = { cpIndex: idx };
-      beaconGroup.add(hitCyl);
-      interactiveTargets.push(hitCyl);
+      interactiveMeshes.push(badge, beam);
+      checkpointVisuals.push({ ring, badge, phase: cp.id * 1.1 });
+      scene.add(g);
 
-      // Wall / Stand Plaque
-      const pCfg = plaquePositions[idx];
-      const pGroup = new THREE.Group();
-      pGroup.position.set(pCfg.x, pCfg.y, pCfg.z);
-      pGroup.rotation.y = pCfg.rotY;
-      scene.add(pGroup);
-
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(pCfg.w + 0.2, pCfg.h + 0.2, 0.16), steelMat);
-      pGroup.add(frame);
-
-      const pTex = createPlaqueTexture(cp);
-      const pMat = new THREE.MeshStandardMaterial({
-        map: pTex, emissiveMap: pTex, emissive: new THREE.Color(0xffd6a5), emissiveIntensity: 0.46, roughness: 0.3
-      });
-      const pScreen = new THREE.Mesh(new THREE.PlaneGeometry(pCfg.w, pCfg.h), pMat);
-      pScreen.position.z = 0.09; pScreen.userData = { cpIndex: idx };
-      pGroup.add(pScreen);
-      interactiveTargets.push(pScreen);
-
-      if (pCfg.stand) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, pCfg.y - floorY, 0.24), steelMat);
-        leg.position.y = -(pCfg.y - floorY) / 2;
-        pGroup.add(leg);
+      // Plakat dinding di dalam hall untuk CP 2–6
+      if (cp.id >= 2) {
+        const plaqueMat = new THREE.MeshBasicMaterial({ map: createWallPlaqueTexture(cp) });
+        const plaque = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.75), plaqueMat);
+        if (cp.id === 2) {
+          plaque.position.set(-15.0, 2.7, 4.5);
+          plaque.rotation.y = Math.PI / 2;
+        } else if (cp.id === 3) {
+          plaque.position.set(15.0, 2.7, 4.5);
+          plaque.rotation.y = -Math.PI / 2;
+        } else if (cp.id === 4) {
+          plaque.position.set(15.0, 2.7, -2.0);
+          plaque.rotation.y = -Math.PI / 2;
+        } else if (cp.id === 5) {
+          plaque.position.set(-15.0, 2.7, -9.5);
+          plaque.rotation.y = Math.PI / 2;
+        } else if (cp.id === 6) {
+          plaque.position.set(0, 3.6, -23.4);
+          plaque.scale.set(1.5, 1.5, 1);
+        }
+        plaque.userData = { checkpointId: cp.id };
+        interactiveMeshes.push(plaque);
+        wallPlaqueMeshes[cp.id] = plaque;
+        scene.add(plaque);
       }
-      checkpointVisuals.push({ ring, sprite, pMat });
     });
 
     /**
      * =========================================================================
-     * 10. PENCAHAYAAN GOLDEN-HOUR & INTERIOR
+     * 9. KONTROL GYROSCOPE MOUSE, POINTER LOCK AMAN & NAVIGASI WASD
      * =========================================================================
      */
-    scene.add(new THREE.HemisphereLight(0xffc994, 0x36221c, 0.92));
-
-    const sunLight = new THREE.DirectionalLight(0xff9845, 2.2);
-    sunLight.position.set(-42, 26, 32);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.camera.left = -45; sunLight.shadow.camera.right = 45;
-    sunLight.shadow.camera.top = 48; sunLight.shadow.camera.bottom = -48;
-    sunLight.shadow.bias = -0.0005;
-    scene.add(sunLight);
-
-    const rimLight = new THREE.DirectionalLight(0x889bd1, 0.52);
-    rimLight.position.set(40, 20, -32);
-    scene.add(rimLight);
-
-    [
-      { x: 0, y: 9.2, z: 12, i: 2.1, d: 34 },
-      { x: 0, y: 9.2, z: 0, i: 1.85, d: 32 },
-      { x: 0, y: 9.2, z: -11, i: 1.75, d: 32 }
-    ].forEach(l => {
-      const pt = new THREE.PointLight(0xffca80, l.i, l.d);
-      pt.position.set(l.x, l.y, l.z);
-      scene.add(pt);
-    });
-
-    /**
-     * =========================================================================
-     * 11. KONTROL FIRST-PERSON, MOUSE GYROSCOPE, AUTO-WALK & RAYCAST
-     * =========================================================================
-     */
-    const keys = { w: false, a: false, s: false, d: false, q: false, e: false, up: false, down: false, left: false, right: false };
-    let autoPos = null, autoYaw = null, autoPitch = null, autoOpenIdx = null;
-
-    // Mouse Gyroscope / Hover-Look state
+    let yaw = 0;
+    let pitch = 0.04;
+    let targetYaw = 0;
+    let targetPitch = 0.04;
     let gyroEnabled = true;
-    let isPointerLocked = false;
-    let baseHeadingYaw = 0;
-    let basePitch = 0.085;
+    let pointerLocked = false;
     let mouseNormX = 0;
     let mouseNormY = 0;
-    let targetYaw = 0;
-    let targetPitch = 0.085;
-    let isOverUI = false;
+    let hoveringUI = false;
+    let autoMoveTarget = null;
+    let activeCheckpointId = null;
 
-    const btnToggleGyro = document.getElementById('btn-toggle-gyro');
-    const gyroLabel = document.getElementById('gyro-label');
-    const btnPointerLock = document.getElementById('btn-pointer-lock');
+    const keys = {};
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
 
-    function setGyroEnabled(state) {
-      gyroEnabled = state;
-      btnToggleGyro.classList.toggle('active', gyroEnabled);
-      gyroLabel.textContent = gyroEnabled ? 'Gyro Look: ON' : 'Gyro Look: OFF';
-      if (gyroEnabled) {
-        baseHeadingYaw = playerYaw;
-        basePitch = playerPitch;
-      }
+    function showToast(msg) {
+      const t = document.getElementById('toast-msg');
+      t.textContent = msg;
+      t.classList.remove('opacity-0', '-translate-y-2');
+      t.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        t.classList.remove('opacity-100', 'translate-y-0');
+        t.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
     }
 
-    btnToggleGyro.addEventListener('click', () => setGyroEnabled(!gyroEnabled));
-    btnPointerLock.addEventListener('click', () => {
-      if (document.pointerLockElement === renderer.domElement) {
+    // Hover UI pauses gyro
+    ['ui-topbar', 'ui-radar', 'cp-card', 'modal-map', 'modal-edit'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('mouseenter', () => { hoveringUI = true; });
+      el.addEventListener('mouseleave', () => { hoveringUI = false; });
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (pointerLocked) {
+        targetYaw -= e.movementX * 0.0024;
+        targetPitch = Math.max(-0.62, Math.min(0.62, targetPitch - e.movementY * 0.0022));
+      } else {
+        mouseNormX = (e.clientX / window.innerWidth) * 2 - 1;
+        mouseNormY = (e.clientY / window.innerHeight) * 2 - 1;
+      }
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      keys[e.code] = true;
+      if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].includes(e.code)) {
+        goToCheckpoint(parseInt(e.code.replace('Digit', ''), 10));
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    renderer.domElement.addEventListener('click', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.checkpointId) {
+        goToCheckpoint(hits[0].object.userData.checkpointId);
+      }
+    });
+
+    // Toggle Gyro Look
+    const btnGyro = document.getElementById('btn-gyro');
+    btnGyro.addEventListener('click', () => {
+      gyroEnabled = !gyroEnabled;
+      btnGyro.textContent = gyroEnabled ? 'Gyro Look: ON' : 'Gyro Look: OFF';
+      btnGyro.classList.toggle('active', gyroEnabled);
+      showToast(gyroEnabled ? 'Gyro Look diaktifkan' : 'Gyro Look dimatikan');
+    });
+
+    // Safe 360° Pointer Lock
+    const btnLock = document.getElementById('btn-lock');
+    btnLock.addEventListener('click', () => {
+      if (pointerLocked) {
         if (document.exitPointerLock) document.exitPointerLock();
         return;
       }
-      if (!renderer.domElement.requestPointerLock) {
-        showToast('360° Lock tidak didukung. Gunakan Gyro Look & tombol Q/E.');
-        setGyroEnabled(true);
-        return;
-      }
       try {
-        const result = renderer.domElement.requestPointerLock();
-        if (result && typeof result.catch === 'function') {
-          result.catch(() => {
-            showToast('360° Lock dibatasi di mode preview. Gunakan Gyro Look & tombol Q/E.');
-            setGyroEnabled(true);
-          });
+        const res = renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock();
+        if (res && typeof res.catch === 'function') {
+          res.catch(() => showToast('360° Lock dibatasi di iframe — gunakan Gyro Look / Q & E'));
         }
       } catch (err) {
-        showToast('360° Lock dibatasi di mode preview. Gunakan Gyro Look & tombol Q/E.');
-        setGyroEnabled(true);
+        showToast('360° Lock dibatasi di iframe — gunakan Gyro Look / Q & E');
       }
-    });
-
-    document.addEventListener('pointerlockerror', () => {
-      isPointerLocked = false;
-      btnPointerLock.classList.remove('active');
-      showToast('360° Lock dibatasi di mode preview. Gunakan Gyro Look & tombol Q/E.');
-      setGyroEnabled(true);
     });
 
     document.addEventListener('pointerlockchange', () => {
-      isPointerLocked = document.pointerLockElement === renderer.domElement;
-      btnPointerLock.classList.toggle('active', isPointerLocked);
+      pointerLocked = document.pointerLockElement === renderer.domElement;
+      btnLock.classList.toggle('active', pointerLocked);
+      btnLock.textContent = pointerLocked ? 'Exit 360°' : '360° Lock';
     });
-
-    function groundHeightAt(z) {
-      if (z <= 18.2) return HALL_ELEV;
-      if (z >= 21.0) return 0;
-      const t = (21.0 - z) / (21.0 - 18.2);
-      return t * HALL_ELEV;
-    }
-
-    function cancelAutoWalk() { autoPos = autoYaw = autoPitch = autoOpenIdx = null; }
-    function lerpAngle(a, b, t) {
-      let d = b - a;
-      while (d < -Math.PI) d += Math.PI * 2;
-      while (d > Math.PI) d -= Math.PI * 2;
-      return a + d * t;
-    }
-
-    function walkToCheckpoint(idx, openCard = true) {
-      activeCpIndex = idx;
-      const cp = checkpoints[idx];
-      const gy = groundHeightAt(cp.standPos.z);
-      autoPos = new THREE.Vector3(cp.standPos.x, gy + EYE_HEIGHT, cp.standPos.z);
-      const dx = cp.lookAt.x - autoPos.x;
-      const dy = cp.lookAt.y - autoPos.y;
-      const dz = cp.lookAt.z - autoPos.z;
-      autoYaw = Math.atan2(-dx, -dz);
-      autoPitch = Math.max(-0.55, Math.min(0.55, Math.atan2(dy, Math.hypot(dx, dz))));
-      baseHeadingYaw = autoYaw;
-      basePitch = autoPitch;
-      autoOpenIdx = openCard ? idx : null;
-      document.getElementById('zone-indicator').textContent = cp.zoneText;
-    }
-
-    window.addEventListener('keydown', e => {
-      if (isEditing && document.getElementById('info-drawer').classList.contains('open')) return;
-      if (e.key === 'Escape') { closeDrawer(); mapModal.classList.remove('open'); return; }
-      if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
-        walkToCheckpoint(parseInt(e.key, 10) - 1, true);
-        return;
-      }
-      const k = e.key.toLowerCase();
-      if (k === 'w') { keys.w = true; cancelAutoWalk(); }
-      if (k === 'a') { keys.a = true; cancelAutoWalk(); }
-      if (k === 's') { keys.s = true; cancelAutoWalk(); }
-      if (k === 'd') { keys.d = true; cancelAutoWalk(); }
-      if (k === 'q') { keys.q = true; cancelAutoWalk(); }
-      if (k === 'e') { keys.e = true; cancelAutoWalk(); }
-      if (e.key === 'ArrowUp') { keys.up = true; cancelAutoWalk(); }
-      if (e.key === 'ArrowDown') { keys.down = true; cancelAutoWalk(); }
-      if (e.key === 'ArrowLeft') { keys.left = true; cancelAutoWalk(); }
-      if (e.key === 'ArrowRight') { keys.right = true; cancelAutoWalk(); }
-    });
-
-    window.addEventListener('keyup', e => {
-      const k = e.key.toLowerCase();
-      if (k === 'w') keys.w = false; if (k === 'a') keys.a = false;
-      if (k === 's') keys.s = false; if (k === 'd') keys.d = false;
-      if (k === 'q') keys.q = false; if (k === 'e') keys.e = false;
-      if (e.key === 'ArrowUp') keys.up = false; if (e.key === 'ArrowDown') keys.down = false;
-      if (e.key === 'ArrowLeft') keys.left = false; if (e.key === 'ArrowRight') keys.right = false;
-    });
-
-    // Pause gyro look when hovering over UI panels or modals
-    const uiElements = ['.topbar', '.radar-card', '#info-drawer', '#map-modal'];
-    uiElements.forEach(sel => {
-      const el = document.querySelector(sel);
-      if (el) {
-        el.addEventListener('mouseenter', () => { isOverUI = true; });
-        el.addEventListener('mouseleave', () => { isOverUI = false; });
-      }
-    });
-
-    const raycaster = new THREE.Raycaster();
-    const mouseNDC = new THREE.Vector2();
-    let hoveredCp = null;
-    const reticleDot = document.getElementById('reticle-dot');
-    const hoverPrompt = document.getElementById('hover-prompt');
-
-    function checkHover(cx, cy) {
-      mouseNDC.x = (cx / window.innerWidth) * 2 - 1;
-      mouseNDC.y = -(cy / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(mouseNDC, camera);
-      const hits = raycaster.intersectObjects(interactiveTargets, false);
-      hoveredCp = hits.length > 0 && hits[0].distance < 34 ? hits[0].object.userData.cpIndex : null;
-
-      checkpointVisuals.forEach((v, i) => {
-        v.pMat.emissiveIntensity = i === hoveredCp ? 0.78 : 0.46;
-      });
-
-      if (hoveredCp !== null) {
-        container.classList.add('pointer-hover');
-        reticleDot.classList.add('active');
-        hoverPrompt.textContent = `Klik CP ${checkpoints[hoveredCp].code}: ${checkpoints[hoveredCp].shortLabel}`;
-        hoverPrompt.classList.add('visible');
-      } else {
-        container.classList.remove('pointer-hover');
-        reticleDot.classList.remove('active');
-        hoverPrompt.classList.remove('visible');
-      }
-    }
-
-    window.addEventListener('mousemove', e => {
-      if (isPointerLocked) {
-        cancelAutoWalk();
-        baseHeadingYaw -= e.movementX * 0.0024;
-        basePitch = Math.max(-0.6, Math.min(0.6, basePitch - e.movementY * 0.0022));
-        playerYaw = baseHeadingYaw;
-        playerPitch = basePitch;
-        checkHover(window.innerWidth / 2, window.innerHeight / 2);
-        return;
-      }
-
-      mouseNormX = (e.clientX / window.innerWidth) * 2 - 1;
-      mouseNormY = (e.clientY / window.innerHeight) * 2 - 1;
-      checkHover(e.clientX, e.clientY);
-    });
-
-    renderer.domElement.addEventListener('click', e => {
-      if (isPointerLocked) {
-        checkHover(window.innerWidth / 2, window.innerHeight / 2);
-      } else {
-        checkHover(e.clientX, e.clientY);
-      }
-      if (hoveredCp !== null) walkToCheckpoint(hoveredCp, true);
+    document.addEventListener('pointerlockerror', () => {
+      showToast('Pointer lock tidak tersedia — tetap gunakan Gyro Look');
     });
 
     /**
      * =========================================================================
-     * 12. DRAWER, INLINE EDITOR, 2D MAP MODAL & RADAR
+     * 10. UI CHECKPOINT CARD, DENAH 2D, RADAR & EDITOR MATERI
      * =========================================================================
      */
-    const drawer = document.getElementById('info-drawer');
-    const readView = document.getElementById('read-view');
-    const editForm = document.getElementById('edit-form');
-    const btnEditToggle = document.getElementById('btn-edit-toggle');
-    const mapModal = document.getElementById('map-modal');
+    const cpCard = document.getElementById('cp-card');
 
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg; t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2200);
+    function openCheckpointCard(cp) {
+      activeCheckpointId = cp.id;
+      document.getElementById('cp-badge').textContent = cp.tag;
+      document.getElementById('cp-title').textContent = cp.title;
+      document.getElementById('cp-desc').textContent = cp.desc;
+      const metricsBox = document.getElementById('cp-metrics');
+      metricsBox.innerHTML = cp.metrics.map((m) => `
+        <div class="rounded-xl bg-black/40 border border-amber-400/20 p-2 text-center">
+          <div class="text-sm font-extrabold text-amber-300">${m.value}</div>
+          <div class="text-[10px] text-amber-100/70">${m.label}</div>
+        </div>
+      `).join('');
+      cpCard.classList.remove('hidden');
     }
 
-    function openDrawer(idx, startEdit = false) {
-      activeCpIndex = idx;
-      const cp = checkpoints[idx];
-      isEditing = startEdit;
-      readView.style.display = isEditing ? 'none' : 'block';
-      editForm.classList.toggle('visible', isEditing);
-      btnEditToggle.textContent = isEditing ? 'Batal' : 'Edit Materi';
-
-      document.getElementById('drawer-badge').textContent = cp.badge;
-      document.getElementById('drawer-location').textContent = cp.location;
-      document.getElementById('drawer-title').textContent = cp.title;
-      document.getElementById('drawer-sub').textContent = cp.subtitle;
-      document.getElementById('zone-indicator').textContent = cp.zoneText;
-
-      const mGrid = document.getElementById('drawer-metrics');
-      mGrid.innerHTML = '';
-      cp.metrics.forEach(m => {
-        const box = document.createElement('div');
-        box.className = 'metric-box';
-        box.innerHTML = `<div class="metric-val"></div><div class="metric-lbl"></div>`;
-        box.querySelector('.metric-val').textContent = m.value;
-        box.querySelector('.metric-lbl').textContent = m.label;
-        mGrid.appendChild(box);
-      });
-
-      const ul = document.getElementById('drawer-points');
-      ul.innerHTML = '';
-      cp.points.forEach(pt => {
-        const li = document.createElement('li');
-        li.textContent = pt; ul.appendChild(li);
-      });
-
-      document.getElementById('inp-badge').value = cp.badge;
-      document.getElementById('inp-title').value = cp.title;
-      document.getElementById('inp-sub').value = cp.subtitle;
-      for (let i = 0; i < 3; i++) {
-        document.getElementById(`inp-m${i}v`).value = cp.metrics[i]?.value || '';
-        document.getElementById(`inp-m${i}l`).value = cp.metrics[i]?.label || '';
-      }
-      document.getElementById('inp-points').value = cp.points.join('\n');
-
-      drawer.classList.add('open');
-      drawer.setAttribute('aria-hidden', 'false');
+    function goToCheckpoint(id) {
+      const cp = CHECKPOINTS.find((c) => c.id === id);
+      if (!cp) return;
+      autoMoveTarget = {
+        pos: new THREE.Vector3(cp.pos.x, 1.85, cp.pos.z + (cp.id === 1 ? 4.2 : 0)),
+        lookAt: new THREE.Vector3(cp.lookAt.x, cp.lookAt.y, cp.lookAt.z)
+      };
+      openCheckpointCard(cp);
+      document.getElementById('modal-map').classList.add('hidden');
+      document.getElementById('modal-map').classList.remove('flex');
     }
 
-    function closeDrawer() {
-      drawer.classList.remove('open');
-      drawer.setAttribute('aria-hidden', 'true');
-      isEditing = false;
-    }
-
-    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
-    document.getElementById('btn-quick-edit').addEventListener('click', () => openDrawer(activeCpIndex, true));
-    btnEditToggle.addEventListener('click', () => {
-      isEditing = !isEditing;
-      readView.style.display = isEditing ? 'none' : 'block';
-      editForm.classList.toggle('visible', isEditing);
-      btnEditToggle.textContent = isEditing ? 'Batal' : 'Edit Materi';
+    document.getElementById('btn-close-card').addEventListener('click', () => {
+      cpCard.classList.add('hidden');
     });
-
-    editForm.addEventListener('submit', e => {
-      e.preventDefault();
-      const cp = checkpoints[activeCpIndex];
-      cp.badge = document.getElementById('inp-badge').value.trim() || cp.badge;
-      cp.title = document.getElementById('inp-title').value.trim() || cp.title;
-      cp.subtitle = document.getElementById('inp-sub').value.trim();
-      cp.metrics = [0, 1, 2].map(i => ({
-        value: document.getElementById(`inp-m${i}v`).value.trim() || '-',
-        label: document.getElementById(`inp-m${i}l`).value.trim() || 'Label'
-      }));
-      const lines = document.getElementById('inp-points').value.split('\n').map(s => s.trim()).filter(Boolean);
-      if (lines.length) cp.points = lines;
-
-      const newTex = createPlaqueTexture(cp);
-      const vis = checkpointVisuals[activeCpIndex];
-      vis.pMat.map.dispose(); vis.pMat.map = newTex; vis.pMat.emissiveMap = newTex; vis.pMat.needsUpdate = true;
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(checkpoints)); } catch (err) { }
-      openDrawer(activeCpIndex, false);
-      showToast('Materi checkpoint berhasil diperbarui!');
-    });
-
-    document.getElementById('btn-reset-cp').addEventListener('click', () => {
-      checkpoints[activeCpIndex] = JSON.parse(JSON.stringify(DEFAULT_CHECKPOINTS[activeCpIndex]));
-      const newTex = createPlaqueTexture(checkpoints[activeCpIndex]);
-      const vis = checkpointVisuals[activeCpIndex];
-      vis.pMat.map.dispose(); vis.pMat.map = newTex; vis.pMat.emissiveMap = newTex; vis.pMat.needsUpdate = true;
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(checkpoints)); } catch (err) { }
-      openDrawer(activeCpIndex, false);
-      showToast('Konten dikembalikan ke default.');
-    });
-
     document.getElementById('btn-prev-cp').addEventListener('click', () => {
-      walkToCheckpoint((activeCpIndex - 1 + checkpoints.length) % checkpoints.length, true);
+      const nextId = activeCheckpointId ? ((activeCheckpointId - 2 + CHECKPOINTS.length) % CHECKPOINTS.length) + 1 : 1;
+      goToCheckpoint(nextId);
     });
     document.getElementById('btn-next-cp').addEventListener('click', () => {
-      walkToCheckpoint((activeCpIndex + 1) % checkpoints.length, true);
+      const nextId = activeCheckpointId ? (activeCheckpointId % CHECKPOINTS.length) + 1 : 1;
+      goToCheckpoint(nextId);
     });
 
-    document.getElementById('btn-reset-pos').addEventListener('click', () => {
-      cancelAutoWalk(); closeDrawer();
-      playerPos.set(START_POS.x, EYE_HEIGHT, START_POS.z);
-      baseHeadingYaw = 0; basePitch = 0.085;
-      playerYaw = 0; playerPitch = 0.085;
-      document.getElementById('zone-indicator').textContent = 'Plaza Depan';
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      autoMoveTarget = null;
+      camera.position.copy(START_POS);
+      targetYaw = 0; yaw = 0;
+      targetPitch = 0.04; pitch = 0.04;
+      cpCard.classList.add('hidden');
+      showToast('Kembali ke Plaza Depan');
     });
 
-    // 2D Blueprint Modal
-    const mapList = document.getElementById('map-cp-list');
-    checkpoints.forEach((cp, idx) => {
-      const item = document.createElement('div');
-      item.className = 'map-cp-item';
-      item.innerHTML = `<div class="map-cp-num">${cp.code}</div><div class="map-cp-info"><strong>${cp.shortLabel}</strong><span>${cp.badge}</span></div>`;
-      item.addEventListener('click', () => {
-        mapModal.classList.remove('open');
-        walkToCheckpoint(idx, true);
+    // Modal Denah 2D
+    const modalMap = document.getElementById('modal-map');
+    const mapButtons = document.getElementById('map-buttons');
+    CHECKPOINTS.forEach((cp) => {
+      const btn = document.createElement('button');
+      btn.className = 'absolute -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-amber-500 hover:bg-amber-300 text-[#1a0f0a] text-xs font-extrabold shadow-lg border-2 border-amber-100 transition transform hover:scale-110';
+      btn.style.left = cp.mapPos.x + '%';
+      btn.style.top = cp.mapPos.y + '%';
+      btn.textContent = cp.code;
+      btn.title = cp.title;
+      btn.addEventListener('click', () => goToCheckpoint(cp.id));
+      mapButtons.appendChild(btn);
+    });
+
+    document.getElementById('btn-map').addEventListener('click', () => {
+      modalMap.classList.remove('hidden');
+      modalMap.classList.add('flex');
+    });
+    document.getElementById('btn-close-map').addEventListener('click', () => {
+      modalMap.classList.add('hidden');
+      modalMap.classList.remove('flex');
+    });
+
+    // Modal Edit Materi
+    const modalEdit = document.getElementById('modal-edit');
+    const editSelect = document.getElementById('edit-select');
+    CHECKPOINTS.forEach((cp) => {
+      const opt = document.createElement('option');
+      opt.value = cp.id;
+      opt.textContent = `${cp.code} · ${cp.title}`;
+      editSelect.appendChild(opt);
+    });
+
+    function loadEditFields(id) {
+      const cp = CHECKPOINTS.find((c) => c.id === Number(id));
+      if (!cp) return;
+      document.getElementById('edit-tag').value = cp.tag;
+      document.getElementById('edit-title').value = cp.title;
+      document.getElementById('edit-desc').value = cp.desc;
+    }
+
+    editSelect.addEventListener('change', (e) => loadEditFields(e.target.value));
+
+    document.getElementById('btn-edit').addEventListener('click', () => {
+      editSelect.value = activeCheckpointId || 1;
+      loadEditFields(editSelect.value);
+      modalEdit.classList.remove('hidden');
+      modalEdit.classList.add('flex');
+    });
+    ['btn-close-edit', 'btn-cancel-edit'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => {
+        modalEdit.classList.add('hidden');
+        modalEdit.classList.remove('flex');
       });
-      mapList.appendChild(item);
     });
-    document.getElementById('btn-open-map').addEventListener('click', () => mapModal.classList.add('open'));
-    document.getElementById('btn-close-map').addEventListener('click', () => mapModal.classList.remove('open'));
 
-    // Mini-Map Radar
+    document.getElementById('btn-save-edit').addEventListener('click', () => {
+      const id = Number(editSelect.value);
+      const cp = CHECKPOINTS.find((c) => c.id === id);
+      if (!cp) return;
+      cp.tag = document.getElementById('edit-tag').value.trim() || cp.tag;
+      cp.title = document.getElementById('edit-title').value.trim() || cp.title;
+      cp.desc = document.getElementById('edit-desc').value.trim() || cp.desc;
+
+      if (id === 1 && videotronScreenMat && !kvLoaded) {
+        videotronScreenMat.map = createVideotronTexture(cp);
+        videotronScreenMat.needsUpdate = true;
+      }
+      if (wallPlaqueMeshes[id]) {
+        wallPlaqueMeshes[id].material.map = createWallPlaqueTexture(cp);
+        wallPlaqueMeshes[id].material.needsUpdate = true;
+      }
+      if (activeCheckpointId === id) openCheckpointCard(cp);
+      modalEdit.classList.add('hidden');
+      modalEdit.classList.remove('flex');
+      showToast(`Materi ${cp.code} berhasil diperbarui!`);
+    });
+
+    // Live Radar Mini-Map
     const radarCanvas = document.getElementById('radar-canvas');
     const rCtx = radarCanvas.getContext('2d');
-    function worldToRadar(wx, wz) {
-      return { x: 8 + ((wx + 16) / 32) * 110, y: 8 + ((wz + 18) / 57) * 160 };
+    radarCanvas.width = 160;
+    radarCanvas.height = 176;
+
+    function worldToRadar(x, z) {
+      return {
+        rx: 80 + x * 3.4,
+        ry: 82 + z * 2.4
+      };
     }
+
+    radarCanvas.addEventListener('click', (e) => {
+      const rect = radarCanvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / rect.width) * radarCanvas.width;
+      const cy = ((e.clientY - rect.top) / rect.height) * radarCanvas.height;
+      let nearest = null, bestDist = 18;
+      CHECKPOINTS.forEach((cp) => {
+        const { rx, ry } = worldToRadar(cp.pos.x, cp.pos.z);
+        const d = Math.hypot(cx - rx, cy - ry);
+        if (d < bestDist) { bestDist = d; nearest = cp.id; }
+      });
+      if (nearest) goToCheckpoint(nearest);
+    });
+
     function drawRadar() {
-      rCtx.clearRect(0, 0, 126, 176);
-      const hTL = worldToRadar(-14, -18), hBR = worldToRadar(14, 18);
-      rCtx.strokeStyle = 'rgba(255, 224, 185, 0.35)'; rCtx.lineWidth = 1.4;
-      rCtx.strokeRect(hTL.x, hTL.y, hBR.x - hTL.x, hBR.y - hTL.y);
+      rCtx.clearRect(0, 0, 160, 176);
+      // Outline Hall
+      rCtx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+      rCtx.lineWidth = 1.5;
+      rCtx.strokeRect(27, 24, 106, 88);
+      // Court
+      rCtx.fillStyle = '#0f6b47';
+      rCtx.fillRect(68, 48, 24, 34);
+      rCtx.strokeStyle = '#d1fae5';
+      rCtx.lineWidth = 0.8;
+      rCtx.strokeRect(68, 48, 24, 34);
 
-      const cTL = worldToRadar(-3.05, -6.7), cBR = worldToRadar(3.05, 6.7);
-      rCtx.fillStyle = 'rgba(18, 102, 74, 0.58)';
-      rCtx.fillRect(cTL.x, cTL.y, cBR.x - cTL.x, cBR.y - cTL.y);
-      rCtx.strokeStyle = 'rgba(255,255,255,0.45)';
-      rCtx.strokeRect(cTL.x, cTL.y, cBR.x - cTL.x, cBR.y - cTL.y);
-
-      checkpoints.forEach((cp, idx) => {
-        const pt = worldToRadar(cp.beaconPos.x, cp.beaconPos.z);
-        rCtx.beginPath(); rCtx.arc(pt.x, pt.y, idx === activeCpIndex ? 4.5 : 3.0, 0, Math.PI * 2);
-        rCtx.fillStyle = idx === activeCpIndex ? '#fbbf24' : 'rgba(255, 237, 213, 0.65)';
+      // Titik CP
+      CHECKPOINTS.forEach((cp) => {
+        const { rx, ry } = worldToRadar(cp.pos.x, cp.pos.z);
+        rCtx.beginPath();
+        rCtx.arc(rx, ry, cp.id === activeCheckpointId ? 4.5 : 3, 0, Math.PI * 2);
+        rCtx.fillStyle = cp.id === activeCheckpointId ? '#fbbf24' : '#fef3c7';
         rCtx.fill();
       });
 
-      const p = worldToRadar(playerPos.x, playerPos.z);
-      rCtx.save(); rCtx.translate(p.x, p.y); rCtx.rotate(-playerYaw);
-      rCtx.beginPath(); rCtx.moveTo(0, 0); rCtx.lineTo(-8, -16); rCtx.lineTo(8, -16); rCtx.closePath();
-      rCtx.fillStyle = 'rgba(249, 115, 22, 0.36)'; rCtx.fill();
-      rCtx.beginPath(); rCtx.arc(0, 0, 3.6, 0, Math.PI * 2);
-      rCtx.fillStyle = '#fff7ed'; rCtx.fill();
+      // Posisi & Arah Pemain
+      const { rx, ry } = worldToRadar(camera.position.x, camera.position.z);
+      rCtx.save();
+      rCtx.translate(rx, ry);
+      rCtx.rotate(-yaw);
+      rCtx.fillStyle = '#fb923c';
+      rCtx.beginPath();
+      rCtx.moveTo(0, -6);
+      rCtx.lineTo(4.5, 5);
+      rCtx.lineTo(-4.5, 5);
+      rCtx.closePath();
+      rCtx.fill();
       rCtx.restore();
     }
 
-    radarCanvas.addEventListener('click', e => {
-      const rect = radarCanvas.getBoundingClientRect();
-      const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
-      let nearest = 0, minD = Infinity;
-      checkpoints.forEach((cp, idx) => {
-        const pt = worldToRadar(cp.beaconPos.x, cp.beaconPos.z);
-        const d = Math.hypot(pt.x - cx, pt.y - cy);
-        if (d < minD) { minD = d; nearest = idx; }
-      });
-      walkToCheckpoint(nearest, true);
-    });
-
     /**
      * =========================================================================
-     * 13. ANIMATION LOOP & COLLISION
+     * 11. ANIMATION LOOP & RESIZE HANDLER
      * =========================================================================
      */
     const clock = new THREE.Clock();
+    const zoneLabel = document.getElementById('zone-label');
+
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
-      const t = clock.getElapsedTime();
-      skyUniforms.uTime.value = t;
+      const elapsed = clock.elapsedTime;
 
-      // Manual Q/E or Left/Right arrow heading rotation
-      const rotInput = (keys.q || keys.left ? 1 : 0) - (keys.e || keys.right ? 1 : 0);
-      if (rotInput !== 0 && !autoPos) {
-        baseHeadingYaw += rotInput * 1.45 * dt;
-      }
+      skyMat.uniforms.uTime.value = elapsed;
 
-      // Smooth Mouse Gyroscope / Hover-Look
-      const modalOpen = drawer.classList.contains('open') || mapModal.classList.contains('open');
-      if (gyroEnabled && !isPointerLocked && !modalOpen && !isOverUI && !autoPos) {
-        // Gentle continuous 360° edge-panning when cursor rests in far left/right 12%
-        if (Math.abs(mouseNormX) > 0.76) {
-          const edgeStrength = (Math.abs(mouseNormX) - 0.76) / 0.24;
-          baseHeadingYaw -= Math.sign(mouseNormX) * edgeStrength * 0.95 * dt;
+      // Rotasi tombol Q/E & Arrow Left/Right
+      if (keys['KeyQ'] || keys['ArrowLeft']) targetYaw += 1.55 * dt;
+      if (keys['KeyE'] || keys['ArrowRight']) targetYaw -= 1.55 * dt;
+
+      // Mouse Gyroscope Look (saat tidak pointer lock & tidak di atas UI)
+      const modalOpen = !modalMap.classList.contains('hidden') || !modalEdit.classList.contains('hidden');
+      if (gyroEnabled && !pointerLocked && !hoveringUI && !modalOpen && !autoMoveTarget) {
+        if (Math.abs(mouseNormX) > 0.78) {
+          targetYaw -= Math.sign(mouseNormX) * (Math.abs(mouseNormX) - 0.78) * 3.8 * dt;
         }
-        // Smooth parallax offset (±75° horizontal, ±35° vertical)
-        const maxYawOffset = THREE.MathUtils.degToRad(75);
-        const maxPitchOffset = THREE.MathUtils.degToRad(35);
-        targetYaw = baseHeadingYaw - mouseNormX * maxYawOffset;
-        targetPitch = Math.max(-0.62, Math.min(0.62, basePitch - mouseNormY * maxPitchOffset));
-        const damp = 1 - Math.exp(-5.5 * dt);
-        playerYaw = lerpAngle(playerYaw, targetYaw, damp);
-        playerPitch += (targetPitch - playerPitch) * damp;
-      } else if (!gyroEnabled && !isPointerLocked && !autoPos) {
-        playerYaw = lerpAngle(playerYaw, baseHeadingYaw, 1 - Math.exp(-6 * dt));
+        targetPitch = THREE.MathUtils.clamp(-mouseNormY * 0.32, -0.45, 0.45);
       }
 
-      let moving = false;
-      const fwd = (keys.w || keys.up ? 1 : 0) - (keys.s || keys.down ? 1 : 0);
-      const str = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
-      if (fwd !== 0 || str !== 0) {
-        moving = true;
-        const speed = 6.5 * dt;
-        const fVec = new THREE.Vector3(-Math.sin(playerYaw), 0, -Math.cos(playerYaw));
-        const rVec = new THREE.Vector3(Math.cos(playerYaw), 0, -Math.sin(playerYaw));
-        playerPos.addScaledVector(fVec, fwd * speed);
-        playerPos.addScaledVector(rVec, str * speed);
+      // Smooth auto-move ke checkpoint
+      if (autoMoveTarget) {
+        camera.position.lerp(autoMoveTarget.pos, 0.07);
+        const dir = autoMoveTarget.lookAt.clone().sub(camera.position).normalize();
+        const goalYaw = Math.atan2(-dir.x, -dir.z);
+        const goalPitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.8, 0.8));
+        targetYaw = goalYaw;
+        targetPitch = goalPitch;
+        if (camera.position.distanceTo(autoMoveTarget.pos) < 0.25) autoMoveTarget = null;
       }
 
-      if (autoPos) {
-        const dist = Math.hypot(playerPos.x - autoPos.x, playerPos.z - autoPos.z);
-        if (dist > 0.08) {
-          moving = true;
-          playerPos.lerp(autoPos, 0.068);
-          playerYaw = lerpAngle(playerYaw, autoYaw, 0.085);
-          playerPitch += (autoPitch - playerPitch) * 0.085;
-        } else {
-          playerPos.copy(autoPos);
-          playerYaw = autoYaw; playerPitch = autoPitch;
-          const idx = autoOpenIdx;
-          cancelAutoWalk();
-          if (idx !== null) openDrawer(idx, false);
+      // Pergerakan WASD
+      let moveZ = 0, moveX = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
+      if (keys['KeyA']) moveX -= 1;
+      if (keys['KeyD']) moveX += 1;
+
+      if ((moveX !== 0 || moveZ !== 0) && !modalOpen) {
+        autoMoveTarget = null;
+        const speed = 7.8 * dt;
+        const sin = Math.sin(yaw), cos = Math.cos(yaw);
+        const nx = camera.position.x + (moveX * cos + moveZ * sin) * speed;
+        const nz = camera.position.z + (-moveX * sin + moveZ * cos) * speed;
+        camera.position.x = THREE.MathUtils.clamp(nx, -14.2, 14.2);
+        camera.position.z = THREE.MathUtils.clamp(nz, -22.2, 40.0);
+        // Subtle head bob
+        camera.position.y = 1.85 + Math.sin(elapsed * 9.5) * 0.045;
+      } else if (!autoMoveTarget) {
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, 1.85, 0.12);
+      }
+
+      yaw = THREE.MathUtils.lerp(yaw, targetYaw, 0.12);
+      pitch = THREE.MathUtils.lerp(pitch, targetPitch, 0.12);
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+
+      // Update label zona
+      if (camera.position.z > 13.5) zoneLabel.textContent = 'Plaza Depan';
+      else if (camera.position.z > -16) zoneLabel.textContent = 'Main Hall · BWF Court';
+      else zoneLabel.textContent = 'Stage Resolusi';
+
+      // Animasi denyut checkpoint
+      checkpointVisuals.forEach((cv) => {
+        const s = 1 + Math.sin(elapsed * 2.8 + cv.phase) * 0.08;
+        cv.ring.scale.set(s, s, 1);
+        cv.badge.position.y = 2.05 + Math.sin(elapsed * 2.1 + cv.phase) * 0.1;
+      });
+
+      // Animasi bendera logo melambai
+      wavingFlags.forEach((f) => {
+        const pos = f.mesh.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const bx = f.basePos[i * 3];
+          const by = f.basePos[i * 3 + 1];
+          const wave = Math.sin(elapsed * 2.6 + by * 1.8 + f.phase) * 0.09 * ((f.side * bx + 0.61) / 1.22);
+          pos.setZ(i, wave);
         }
-      }
-
-      // Bounds & smooth stair elevation
-      playerPos.z = Math.max(-13.8, Math.min(40.0, playerPos.z));
-      if (playerPos.z < 18.2) {
-        playerPos.x = Math.max(-12.6, Math.min(12.6, playerPos.x));
-        if (Math.abs(playerPos.x) < 3.45 && Math.abs(playerPos.z) < 0.36) {
-          playerPos.z = playerPos.z >= 0 ? 0.36 : -0.36;
-        }
-      } else {
-        playerPos.x = Math.max(-18.0, Math.min(18.0, playerPos.x));
-      }
-
-      const groundY = groundHeightAt(playerPos.z);
-      const bob = moving ? Math.sin(t * 11) * 0.032 : Math.sin(t * 1.4) * 0.008;
-      camera.position.set(playerPos.x, groundY + EYE_HEIGHT + bob, playerPos.z);
-      camera.rotation.set(playerPitch, playerYaw, 0);
-
-      checkpointVisuals.forEach((v, i) => {
-        const s = 1 + Math.sin(t * 3.2 + i) * 0.14;
-        v.ring.scale.set(s, s, 1);
-        v.sprite.position.y = 1.55 + Math.sin(t * 2.4 + i) * 0.06;
+        pos.needsUpdate = true;
       });
 
       drawRadar();
@@ -2349,8 +1879,12 @@
     });
 
     window.onload = () => {
+      const loader = document.getElementById('loading-screen');
+      setTimeout(() => {
+        loader.style.opacity = '0';
+        setTimeout(() => { loader.style.display = 'none'; }, 500);
+      }, 300);
       animate();
-      setTimeout(() => document.getElementById('loader').classList.add('hidden'), 500);
     };
   </script>
 </body>
